@@ -4,8 +4,52 @@
     <meta charset="utf-8" />
     <title>HANNI-DREAMS VR - Historia (Parte 2/10)</title>
     <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #video-fondo-predeterminado {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        object-fit: cover;
+        z-index: 0;
+        pointer-events: none;
+        display: block;
+      }
+
+      a-scene {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 1;
+        background: transparent !important;
+      }
+    </style>
     <script>
-      const MENU_BG_VIDEO_URL = 'https://novalents.github.io/Hanni-Dreams-VR/lv_0_20261209195620.mp4';
+      const VIDEO_FONDO_MENU_URL =
+        'https://novalents.github.io/Hanni-Dreams-VR/lv_0_20261209195620.mp4';
+
+      const PANTALLAS_MENU_Y_MODOS = new Set([
+        'menu-principal',
+        'pantalla-jugar',
+        'pantalla-historia-menu',
+        'pantalla-aleatorio',
+        'pantalla-libre-tipo',
+        'pantalla-libre-uno',
+        'pantalla-libre-muchos'
+      ]);
 
       const MINIJUEGOS = [
         { id: 0, nombre: 'Vigilancia de Elio', corto: 'Elio' },
@@ -77,7 +121,7 @@
 
       const TIEMPOS_LIBRE = [30, 60, 90, 120, 150, 180];
       const DIFICULTADES = ['Facil', 'Normal', 'Dificil', 'Imposible'];
-      const COLORES_FONDO_VR = ['#17153b', '#1e1b4b', '#132a4a', '#1b263b', '#2a1b3d', '#162938'];
+      const COLORES_FONDO_VR = [];
 
       const TEXTOS_CARTAS = {
         carta_apestosa: 'CARTA APESTOSA\n(Escribe aqui el texto de la Carta Apestosa)',
@@ -88,10 +132,10 @@
 
       const FONDOS_CONFIG = {
         defecto: { imgId: null, audioId: null, colorRespaldo: null },
-        fondo_doki: { imgId: '#img-fondo-doki', audioId: '#aud-fondo-doki', colorRespaldo: '#2a1b3d' },
-        fondo_roblox: { imgId: '#img-fondo-roblox', audioId: '#aud-fondo-roblox', colorRespaldo: '#132a4a' },
-        fondo_minecraft: { imgId: '#img-fondo-minecraft', audioId: '#aud-fondo-minecraft', colorRespaldo: '#143625' },
-        fondo_comollegaste: { imgId: '#img-fondo-comollegaste', audioId: '#aud-fondo-comollegaste', colorRespaldo: '#1f172e' }
+        fondo_doki: { imgId: '#img-fondo-doki', audioId: '#aud-fondo-doki', colorRespaldo: null },
+        fondo_roblox: { imgId: '#img-fondo-roblox', audioId: '#aud-fondo-roblox', colorRespaldo: null },
+        fondo_minecraft: { imgId: '#img-fondo-minecraft', audioId: '#aud-fondo-minecraft', colorRespaldo: null },
+        fondo_comollegaste: { imgId: '#img-fondo-comollegaste', audioId: '#aud-fondo-comollegaste', colorRespaldo: null }
       };
 
       const CATALOGO_MERCADO = [
@@ -285,7 +329,7 @@
           tiempoMiradaMs: 1000,
           brillo: 1.0,
           volumen: 100,
-          colorFondoVR: '#17153b',
+          colorFondoVR: '',
           secretoAjustesUsado: false,
           records: {},
           fechaMercado: '',
@@ -315,7 +359,7 @@
             tiempoMiradaMs: 1000,
             brillo: 1.0,
             volumen: 100,
-            colorFondoVR: COLORES_FONDO_VR[Math.floor(Math.random() * COLORES_FONDO_VR.length)],
+            colorFondoVR: '',
             secretoAjustesUsado: false,
             records: {},
             fechaMercado: '',
@@ -414,12 +458,6 @@
               audioEl.volume = vol;
               audioEl.play().catch(() => {});
             }
-          }
-
-          if (MotorPartida.pantallaActual === 'menu-principal' && (!cfg.imgId || fKey === 'defecto')) {
-            activarVideoMenuPrincipal();
-          } else {
-            pausarVideoMenuPrincipal();
           }
         },
         aplicarEstiloCursor() {
@@ -608,47 +646,44 @@
         }, 30);
       }
 
-      // --- SOLO PARA EL MENU PRINCIPAL (VIDEO CON AUDIO) ---
-      function activarVideoMenuPrincipal() {
-        const sky = document.querySelector('#fondo-menu');
-        const vid = document.querySelector('#vid-fondo-menu-principal');
-        if (!sky || !vid || MotorPartida.pantallaActual !== 'menu-principal') return;
-
-        if (!vid.getAttribute('src')) {
-          vid.setAttribute('src', MENU_BG_VIDEO_URL);
-        }
-
-        sky.removeAttribute('color');
-        sky.setAttribute('src', '#vid-fondo-menu-principal');
-        sky.setAttribute('material', 'src: #vid-fondo-menu-principal; shader: flat; side: back');
-
-        const vol = Math.max(0, Math.min(1, ((EstadoJuego && EstadoJuego.datos && EstadoJuego.datos.volumen) ?? 100) / 100));
-        vid.volume = vol;
-        vid.muted = vol === 0;
-        vid.loop = true;
-        vid.play().catch(() => {});
-      }
-
-      function pausarVideoMenuPrincipal() {
-        const vid = document.querySelector('#vid-fondo-menu-principal');
-        if (vid && !vid.paused) {
-          vid.pause();
-        }
-      }
-
       function actualizarCieloEscena(idDestino, juegoActual) {
         const sky = document.querySelector('#fondo-menu');
+        const videoEl = document.querySelector('#video-fondo-predeterminado');
+        const esMenuOModos = PANTALLAS_MENU_Y_MODOS.has(idDestino);
+
+        if (videoEl) {
+          if (esMenuOModos) {
+            if (!videoEl.getAttribute('src')) {
+              videoEl.setAttribute('src', VIDEO_FONDO_MENU_URL);
+            }
+            videoEl.style.display = 'block';
+            videoEl.play().catch(() => {});
+          } else {
+            videoEl.style.display = 'none';
+            videoEl.pause();
+          }
+        }
+
         if (!sky) return;
+
+        if (esMenuOModos) {
+          sky.setAttribute('visible', 'false');
+          sky.removeAttribute('src');
+          sky.removeAttribute('color');
+          return;
+        }
+
+        sky.setAttribute('visible', 'true');
+
         if (idDestino === 'arena-minijuego' && juegoActual === 2) {
-          pausarVideoMenuPrincipal();
           sky.setAttribute('src', '#img-jardin-hanni');
           sky.setAttribute('color', '#ffffff');
           return;
         }
+
         const fKey = (EstadoJuego.datos.equipado && EstadoJuego.datos.equipado.fondos) || 'defecto';
         const cfg = FONDOS_CONFIG[fKey] || FONDOS_CONFIG.defecto;
         if (cfg.imgId) {
-          pausarVideoMenuPrincipal();
           const imgEl = document.querySelector(cfg.imgId);
           if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
             sky.setAttribute('src', cfg.imgId);
@@ -656,19 +691,10 @@
             return;
           }
           sky.removeAttribute('src');
-          sky.setAttribute('color', cfg.colorRespaldo || EstadoJuego.datos.colorFondoVR || '#17153b');
-        } else if (idDestino === 'menu-principal') {
-          const vid = document.querySelector('#vid-fondo-menu-principal');
-          if (vid && (vid.getAttribute('src') || MENU_BG_VIDEO_URL)) {
-            activarVideoMenuPrincipal();
-            return;
-          }
-          sky.removeAttribute('src');
-          sky.setAttribute('color', EstadoJuego.datos.colorFondoVR || '#17153b');
+          sky.removeAttribute('color');
         } else {
-          pausarVideoMenuPrincipal();
           sky.removeAttribute('src');
-          sky.setAttribute('color', EstadoJuego.datos.colorFondoVR || '#17153b');
+          sky.removeAttribute('color');
         }
       }
     </script>
@@ -1390,7 +1416,7 @@
           if (mTxt) mTxt.setAttribute('data-label-texto', `Mirada: ${(EstadoJuego.datos.tiempoMiradaMs / 1000).toFixed(2)}s`);
           if (bTxt) bTxt.setAttribute('data-label-texto', `Brillo: ${Math.round(EstadoJuego.datos.brillo * 100)}%`);
           if (vTxt) vTxt.setAttribute('data-label-texto', `Volumen: ${EstadoJuego.datos.volumen}%`);
-          if (fTxt) fTxt.setAttribute('data-label-texto', 'Cambiar Color Fondo');
+          if (fTxt) fTxt.setAttribute('data-label-texto', 'Cambiar Fondo');
           EstadoJuego.aplicarEstiloBotones();
         }
       };
@@ -3075,17 +3101,17 @@
     </script>
   </head>
   <body>
-    <a-scene vr-mode-ui="enabled: true" renderer="antialias: true; alpha: false">
+    <video
+      id="video-fondo-predeterminado"
+      src="https://novalents.github.io/Hanni-Dreams-VR/lv_0_20261209195620.mp4"
+      autoplay
+      loop
+      muted
+      playsinline
+      crossorigin="anonymous"></video>
+
+    <a-scene vr-mode-ui="enabled: true" renderer="antialias: true; alpha: true">
       <a-assets>
-        <video
-          id="vid-fondo-menu-principal"
-          src="https://novalents.github.io/Hanni-Dreams-VR/lv_0_20261209195620.mp4"
-          loop="true"
-          playsinline
-          webkit-playsinline
-          crossorigin="anonymous"
-          preload="auto"
-        ></video>
         <img id="img-fondo-doki" crossorigin="anonymous" src="" />
         <img id="img-fondo-roblox" crossorigin="anonymous" src="" />
         <img id="img-fondo-minecraft" crossorigin="anonymous" src="" />
@@ -3098,7 +3124,7 @@
         <audio id="aud-fondo-comollegaste" loop preload="none" src=""></audio>
       </a-assets>
 
-      <a-sky id="fondo-menu" color="#17153b"></a-sky>
+      <a-sky id="fondo-menu" visible="false"></a-sky>
       <a-entity light="type: ambient; intensity: 0.9"></a-entity>
       <a-entity light="type: directional; intensity: 0.85" position="2 4 3"></a-entity>
 
@@ -3265,6 +3291,7 @@
         <a-text data-label-texto="VOLVER" data-label-color="#ffffff" value="VOLVER" align="center" color="#ffffff" position="0 0.06 -3.36" scale="0.60 0.60 0.60"></a-text>
       </a-entity>
 
+      <!-- Pantallas Aleatorio, Libre y Explicacion -->
       <a-entity id="pantalla-aleatorio" visible="false">
         <a-text value="MODO ALEATORIO" align="center" color="#ffffff" position="0 2.38 -3.5" scale="1.25 1.25 1.25"></a-text>
         <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="-0.92 1.56 -3.4" width="1.56" height="0.52" depth="0.03" animacion-carga-mirada accion-ui="tipo: prep_infinito"></a-box>
@@ -3361,6 +3388,7 @@
         </a-entity>
       </a-entity>
 
+      <!-- 10 Tomas Historia -->
       <a-entity id="escena-historia" visible="false">
         <a-text id="hud-historia-toma" value="HISTORIA | TOMA 1 de 10" align="center" color="#fde047" position="0 2.75 -3.4" scale="0.72 0.72 0.72"></a-text>
 
@@ -3396,6 +3424,7 @@
         </a-entity>
       </a-entity>
 
+      <!-- Arena 4 Minijuegos Exclusivos de Historia -->
       <a-entity id="arena-minijuego-historia" visible="false">
         <a-entity id="mj-hist-0" visible="false">
           <a-text id="hud-caja-mila-estado" value="CAJA DE MILA - Ronda 1/4" align="center" color="#fde047" position="0 2.45 -3.3" scale="0.60 0.60 0.60"></a-text>
@@ -3468,11 +3497,13 @@
           </a-entity>
         </a-entity>
 
+        <!-- 2: Time 21 -->
         <a-entity id="mj-hist-2" visible="false">
           <a-text id="hud-time21-estado" value="TIME 21 | 0s / 60s | Golpes: 0/2" align="center" color="#fde047" position="0 2.55 -3.3" scale="0.54 0.54 0.54"></a-text>
           <a-entity id="time21-objetos-contenedor"></a-entity>
         </a-entity>
 
+        <!-- 3: Lolo Boss -->
         <a-entity id="mj-hist-3" visible="false">
           <a-text id="hud-lolo-boss-estado" value="LOLO BOSS | Galletas: 0 / 30" align="center" color="#fde047" position="0 2.62 -3.3" scale="0.54 0.54 0.54"></a-text>
           <a-entity id="lolo-cuerpo-gigante" position="0 1.72 -4.1">
@@ -3498,6 +3529,7 @@
         </a-entity>
       </a-entity>
 
+      <!-- Pantalla Fin, Ajustes y Mercado -->
       <a-entity id="pantalla-fin" visible="false">
         <a-text id="titulo-fin" value="FIN" align="center" color="#fde047" position="0 2.25 -3.4" scale="1.15 1.15 1.15"></a-text>
         <a-text id="detalle-fin" value="" align="center" color="#ffffff" position="0 1.55 -3.4" scale="0.52 0.52 0.52"></a-text>
@@ -3522,7 +3554,7 @@
         <a-text id="lbl-aj-volumen" data-label-texto="Volumen: 100%" data-label-color="#ffffff" value="Volumen: 100%" align="center" color="#ffffff" position="-0.92 1.25 -3.36" scale="0.44 0.44 0.44"></a-text>
 
         <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="0.92 1.25 -3.4" width="1.65" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: ajustar_fondo"></a-box>
-        <a-text id="lbl-aj-fondo" data-label-texto="Cambiar Color Fondo" data-label-color="#ffffff" value="Cambiar Color Fondo" align="center" color="#ffffff" position="0.92 1.25 -3.36" scale="0.42 0.42 0.42"></a-text>
+        <a-text id="lbl-aj-fondo" data-label-texto="Cambiar Fondo" data-label-color="#ffffff" value="Cambiar Fondo" align="center" color="#ffffff" position="0.92 1.25 -3.36" scale="0.42 0.42 0.42"></a-text>
 
         <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="0 0.58 -3.4" width="1.35" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: cerrar_ajustes"></a-box>
         <a-text data-label-texto="VOLVER" data-label-color="#ffffff" value="VOLVER" align="center" color="#ffffff" position="0 0.58 -3.36" scale="0.56 0.56 0.56"></a-text>
@@ -3570,6 +3602,7 @@
         <a-text data-label-texto="VOLVER" data-label-color="#ffffff" value="VOLVER" align="center" color="#ffffff" position="1.25 0.52 -3.36" scale="0.46 0.46 0.46"></a-text>
       </a-entity>
 
+      <!-- Cofre Trasero y Visores Flotantes -->
       <a-entity id="cofre-inventario-trasero" position="0 1.35 3.3" rotation="0 180 0">
         <a-text id="cofre-estado-txt" value="COFRE CERRADO (Necesitas la Llave)" align="center" color="#fde047" position="0 0.92 0" scale="0.52 0.52 0.52"></a-text>
         <a-box id="btn-cofre-abrir" class="boton-vr clickable" color="#78350f" width="1.15" height="0.44" depth="0.05" position="0 0.45 0" animacion-carga-mirada accion-ui="tipo: alternar_cofre"></a-box>
@@ -3745,9 +3778,8 @@
               EstadoJuego.guardar();
               MotorPartida.refrescarUIAjustes();
             } else if (t === 'ajustar_fondo') {
-              const idx = COLORES_FONDO_VR.indexOf(EstadoJuego.datos.colorFondoVR);
               EstadoJuego.datos.equipado.fondos = 'defecto';
-              EstadoJuego.datos.colorFondoVR = COLORES_FONDO_VR[(idx + 1) % COLORES_FONDO_VR.length];
+              EstadoJuego.datos.colorFondoVR = '';
               EstadoJuego.guardar();
               MotorPartida.refrescarUIAjustes();
             } else if (t === 'hist_desde_inicio') {
@@ -3862,14 +3894,6 @@
         inicializarCubosTomasConImagen();
         EstadoJuego.cargar();
         cambiarPantalla('menu-principal');
-
-        const desbloquearVideoMenu = () => {
-          activarVideoMenuPrincipal();
-          document.removeEventListener('click', desbloquearVideoMenu);
-          document.removeEventListener('fuse', desbloquearVideoMenu);
-        };
-        document.addEventListener('click', desbloquearVideoMenu);
-        document.addEventListener('fuse', desbloquearVideoMenu);
 
         for (let i = 0; i < 4; i++) {
           const card = document.querySelector(`#mercado-slot-${i}`);
