@@ -23,6 +23,19 @@
         height: 100vh;
         z-index: 1;
       }
+
+      /* Efecto visual complementario para lentes VR caseros */
+      body.lentes-caseros-vr::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+        background:
+          radial-gradient(circle at 25% 50%, rgba(0, 0, 0, 0) 36%, rgba(0, 0, 0, 0.78) 62%),
+          radial-gradient(circle at 75% 50%, rgba(0, 0, 0, 0) 36%, rgba(0, 0, 0, 0.78) 62%),
+          linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0.92) 50%, rgba(0, 0, 0, 0) 92%, rgba(0, 0, 0, 0.55) 100%);
+      }
     </style>
     <script>
       const VIDEO_FONDO_MENU_URL =
@@ -322,6 +335,7 @@
           brillo: 1.0,
           volumen: 100,
           silenciado: false,
+          modoLentesVR: false,
           colorFondoVR: '',
           secretoAjustesUsado: false,
           records: {},
@@ -452,20 +466,19 @@
             }
           }
         },
-        alternarMuteRapido() {
-          this.datos.silenciado = !this.datos.silenciado;
-          if (!this.datos.silenciado && (this.datos.volumen || 0) <= 0) {
-            this.datos.volumen = 100;
-          }
-          this.guardar();
-          MotorPartida.refrescarUIAjustes();
-          intentarReproducirAudioEnInteraccion();
-          const aviso = document.querySelector('#texto-aviso');
-          if (aviso) {
-            aviso.setAttribute(
-              'value',
-              this.datos.silenciado ? 'Sonido silenciado (Mute)' : `Sonido activo (${this.datos.volumen}%)`
-            );
+        aplicarModoLentesVR() {
+          const activo = Boolean(this.datos.modoLentesVR);
+          document.body.classList.toggle('lentes-caseros-vr', activo);
+
+          const escena = document.querySelector('a-scene');
+          if (escena && escena.hasLoaded) {
+            try {
+              if (activo && escena.enterVR) {
+                escena.enterVR();
+              } else if (!activo && escena.exitVR && escena.is && escena.is('vr-mode')) {
+                escena.exitVR();
+              }
+            } catch (e) {}
           }
         },
         aplicarEstiloCursor() {
@@ -512,7 +525,6 @@
           document.querySelectorAll('.boton-vr').forEach((btn) => {
             if (btn.tagName.toLowerCase() !== 'a-box') return;
             if (btn.id && btn.id.startsWith('mercado-img-box-')) return;
-            if (btn.id === 'btn-mute-dinero') return;
 
             if (btn.dataset.bloqueado === 'true') {
               btn.setAttribute('color', '#050811');
@@ -539,7 +551,6 @@
           });
 
           document.querySelectorAll('[data-label-texto]').forEach((lbl) => {
-            if (lbl.id === 'lbl-mute-dinero') return;
             const baseTxt = lbl.getAttribute('data-label-texto');
             const baseColor = lbl.getAttribute('data-label-color') || '#ffffff';
             const estaBloq = lbl.dataset.bloqueado === 'true';
@@ -555,6 +566,7 @@
           this.actualizarBloqueosBotones();
           this.aplicarEstiloCursor();
           this.aplicarEstiloBotones();
+          this.aplicarModoLentesVR();
           this.sincronizarMusicaFondo();
           this.refrescarVitrinaTrofeos();
 
@@ -594,8 +606,6 @@
         actualizarHUD() {
           const dineroTxt = document.querySelector('#hud-dinero');
           const infoTxt = document.querySelector('#hud-info');
-          const btnMute = document.querySelector('#btn-mute-dinero');
-          const lblMute = document.querySelector('#lbl-mute-dinero');
 
           if (dineroTxt) {
             const llaveTag = this.datos.tieneLlave ? ' [LLAVE]' : '';
@@ -604,15 +614,9 @@
           if (infoTxt) {
             const segs = (this.datos.tiempoMiradaMs / 1000).toFixed(2);
             const desbCount = (this.datos.historiaMinijuegosDesbloqueados || []).filter(Boolean).length;
-            const volLabel = this.datos.silenciado ? 'MUTE' : `${this.datos.volumen}%`;
-            infoTxt.setAttribute('value', `Mirada: ${segs}s | Vol: ${volLabel} | Hist: ${desbCount}/4`);
-          }
-          if (btnMute && lblMute) {
-            const muteado = Boolean(this.datos.silenciado) || (this.datos.volumen || 0) <= 0;
-            btnMute.setAttribute('color', muteado ? '#7f1d1d' : '#0f172a');
-            btnMute.setAttribute('material', 'opacity: 0.85; transparent: true; shader: flat');
-            lblMute.setAttribute('value', muteado ? 'MUTE' : 'SON');
-            lblMute.setAttribute('color', muteado ? '#fca5a5' : '#86efac');
+            const volNum = this.datos.silenciado ? 0 : this.datos.volumen;
+            const vrTag = this.datos.modoLentesVR ? ' | VR:ON' : '';
+            infoTxt.setAttribute('value', `Mirada: ${segs}s | Vol: ${volNum}% | Hist: ${desbCount}/4${vrTag}`);
           }
         }
       };
@@ -1265,12 +1269,8 @@
           cambiarPantalla('arena-minijuego');
           const hudDinero = document.querySelector('#hud-dinero');
           const hudInfo = document.querySelector('#hud-info');
-          const btnMute = document.querySelector('#btn-mute-dinero');
-          const lblMute = document.querySelector('#lbl-mute-dinero');
           if (hudDinero) hudDinero.setAttribute('visible', 'false');
           if (hudInfo) hudInfo.setAttribute('visible', 'false');
-          if (btnMute) btnMute.setAttribute('visible', 'false');
-          if (lblMute) lblMute.setAttribute('visible', 'false');
 
           for (let i = 0; i < 5; i++) {
             const sub = document.querySelector('#mj-' + i);
@@ -1465,12 +1465,16 @@
           const mTxt = document.querySelector('#lbl-aj-mirada');
           const bTxt = document.querySelector('#lbl-aj-brillo');
           const vTxt = document.querySelector('#lbl-aj-volumen');
+          const vrTxt = document.querySelector('#lbl-aj-lentes-vr');
           const fTxt = document.querySelector('#lbl-aj-fondo');
           if (mTxt) mTxt.setAttribute('data-label-texto', `Mirada: ${(EstadoJuego.datos.tiempoMiradaMs / 1000).toFixed(2)}s`);
           if (bTxt) bTxt.setAttribute('data-label-texto', `Brillo: ${Math.round(EstadoJuego.datos.brillo * 100)}%`);
           if (vTxt) {
-            const etiquetaVol = EstadoJuego.datos.silenciado ? 'MUTE' : `${EstadoJuego.datos.volumen}%`;
-            vTxt.setAttribute('data-label-texto', `Volumen: ${etiquetaVol}`);
+            const volMostrar = EstadoJuego.datos.silenciado ? 0 : EstadoJuego.datos.volumen;
+            vTxt.setAttribute('data-label-texto', `Volumen: ${volMostrar}%`);
+          }
+          if (vrTxt) {
+            vrTxt.setAttribute('data-label-texto', `Lentes VR: ${EstadoJuego.datos.modoLentesVR ? 'ON' : 'OFF'}`);
           }
           if (fTxt) fTxt.setAttribute('data-label-texto', 'Cambiar Fondo');
           EstadoJuego.aplicarEstiloBotones();
@@ -2605,10 +2609,11 @@
           this.loloCroquetas.forEach((c) => {
             if (c.el && c.el.parentElement) c.el.parentElement.removeChild(c.el);
           });
+          this.loloCroquetas = [];
+
           this.loloComidasEnemigas.forEach((m) => {
             if (m.el && m.el.parentElement) m.el.parentElement.removeChild(m.el);
           });
-          this.loloCroquetas = [];
           this.loloComidasEnemigas = [];
 
           this.configurarVisualLolo('pose');
@@ -3122,17 +3127,9 @@
           idDestino !== 'arena-minijuego-historia';
         const hudDinero = document.querySelector('#hud-dinero');
         const hudInfo = document.querySelector('#hud-info');
-        const btnMute = document.querySelector('#btn-mute-dinero');
-        const lblMute = document.querySelector('#lbl-mute-dinero');
 
         if (hudDinero) hudDinero.setAttribute('visible', mostrarHudSuperior);
         if (hudInfo) hudInfo.setAttribute('visible', mostrarHudSuperior);
-        if (btnMute) {
-          btnMute.setAttribute('visible', mostrarHudSuperior);
-          if (mostrarHudSuperior) btnMute.classList.add('clickable');
-          else btnMute.classList.remove('clickable');
-        }
-        if (lblMute) lblMute.setAttribute('visible', mostrarHudSuperior);
 
         const btnPausa = document.querySelector('#btn-pausa-global');
         const lblPausa = document.querySelector('#lbl-pausa-global');
@@ -3279,31 +3276,8 @@
         </a-camera>
       </a-entity>
 
-      <!-- Marcador de dinero + Botón Mute/Sonido a un lado -->
+      <!-- Marcador de dinero e información superior -->
       <a-text id="hud-dinero" value="$0" align="left" color="#fde047" position="-2.35 2.75 -3.4" scale="0.62 0.62 0.62"></a-text>
-      <a-box
-        id="btn-mute-dinero"
-        class="boton-vr clickable"
-        color="#0f172a"
-        material="opacity: 0.85; transparent: true; shader: flat"
-        position="-1.52 2.74 -3.38"
-        width="0.56"
-        height="0.30"
-        depth="0.03"
-        animacion-carga-mirada
-        accion-ui="tipo: alternar_mute">
-      </a-box>
-      <a-text
-        id="lbl-mute-dinero"
-        data-label-texto="SON"
-        data-label-color="#86efac"
-        value="SON"
-        align="center"
-        color="#86efac"
-        position="-1.52 2.74 -3.34"
-        scale="0.36 0.36 0.36">
-      </a-text>
-
       <a-text id="hud-info" value="Mirada: 1.00s | Vol: 100% | Hist: 0/4" align="right" color="#93c5fd" position="2.35 2.75 -3.4" scale="0.48 0.48 0.48"></a-text>
       <a-text id="texto-aviso" value="" align="center" color="#86efac" position="0 0.14 -3.3" scale="0.48 0.48 0.48"></a-text>
 
@@ -3655,22 +3629,25 @@
       </a-entity>
 
       <a-entity id="pantalla-ajustes" visible="false">
-        <a-text value="AJUSTES" align="center" color="#ffffff" position="0 2.48 -3.5" scale="1.2 1.2 1.2"></a-text>
+        <a-text value="AJUSTES" align="center" color="#ffffff" position="0 2.56 -3.5" scale="1.2 1.2 1.2"></a-text>
 
-        <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="-0.92 1.85 -3.4" width="1.65" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: ajustar_mirada"></a-box>
-        <a-text id="lbl-aj-mirada" data-label-texto="Mirada: 1.00s" data-label-color="#ffffff" value="Mirada: 1.00s" align="center" color="#ffffff" position="-0.92 1.85 -3.36" scale="0.44 0.44 0.44"></a-text>
+        <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="-0.92 1.98 -3.4" width="1.65" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: ajustar_mirada"></a-box>
+        <a-text id="lbl-aj-mirada" data-label-texto="Mirada: 1.00s" data-label-color="#ffffff" value="Mirada: 1.00s" align="center" color="#ffffff" position="-0.92 1.98 -3.36" scale="0.44 0.44 0.44"></a-text>
 
-        <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="0.92 1.85 -3.4" width="1.65" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: ajustar_brillo"></a-box>
-        <a-text id="lbl-aj-brillo" data-label-texto="Brillo: 100%" data-label-color="#ffffff" value="Brillo: 100%" align="center" color="#ffffff" position="0.92 1.85 -3.36" scale="0.44 0.44 0.44"></a-text>
+        <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="0.92 1.98 -3.4" width="1.65" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: ajustar_brillo"></a-box>
+        <a-text id="lbl-aj-brillo" data-label-texto="Brillo: 100%" data-label-color="#ffffff" value="Brillo: 100%" align="center" color="#ffffff" position="0.92 1.98 -3.36" scale="0.44 0.44 0.44"></a-text>
 
-        <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="-0.92 1.25 -3.4" width="1.65" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: ajustar_volumen"></a-box>
-        <a-text id="lbl-aj-volumen" data-label-texto="Volumen: 100%" data-label-color="#ffffff" value="Volumen: 100%" align="center" color="#ffffff" position="-0.92 1.25 -3.36" scale="0.44 0.44 0.44"></a-text>
+        <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="-0.92 1.40 -3.4" width="1.65" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: ajustar_volumen"></a-box>
+        <a-text id="lbl-aj-volumen" data-label-texto="Volumen: 100%" data-label-color="#ffffff" value="Volumen: 100%" align="center" color="#ffffff" position="-0.92 1.40 -3.36" scale="0.44 0.44 0.44"></a-text>
 
-        <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="0.92 1.25 -3.4" width="1.65" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: ajustar_fondo"></a-box>
-        <a-text id="lbl-aj-fondo" data-label-texto="Cambiar Fondo" data-label-color="#ffffff" value="Cambiar Fondo" align="center" color="#ffffff" position="0.92 1.25 -3.36" scale="0.42 0.42 0.42"></a-text>
+        <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="0.92 1.40 -3.4" width="1.65" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: ajustar_lentes_vr"></a-box>
+        <a-text id="lbl-aj-lentes-vr" data-label-texto="Lentes VR: OFF" data-label-color="#86efac" value="Lentes VR: OFF" align="center" color="#86efac" position="0.92 1.40 -3.36" scale="0.42 0.42 0.42"></a-text>
 
-        <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="0 0.58 -3.4" width="1.35" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: cerrar_ajustes"></a-box>
-        <a-text data-label-texto="VOLVER" data-label-color="#ffffff" value="VOLVER" align="center" color="#ffffff" position="0 0.58 -3.36" scale="0.56 0.56 0.56"></a-text>
+        <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="0 0.84 -3.4" width="1.65" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: ajustar_fondo"></a-box>
+        <a-text id="lbl-aj-fondo" data-label-texto="Cambiar Fondo" data-label-color="#ffffff" value="Cambiar Fondo" align="center" color="#ffffff" position="0 0.84 -3.36" scale="0.42 0.42 0.42"></a-text>
+
+        <a-box class="boton-vr" color="#0f172a" material="opacity: 0.72; transparent: true" position="0 0.24 -3.4" width="1.35" height="0.44" depth="0.03" animacion-carga-mirada accion-ui="tipo: cerrar_ajustes"></a-box>
+        <a-text data-label-texto="VOLVER" data-label-color="#ffffff" value="VOLVER" align="center" color="#ffffff" position="0 0.24 -3.36" scale="0.56 0.56 0.56"></a-text>
       </a-entity>
 
       <a-entity id="pantalla-mercado" visible="false">
@@ -3866,9 +3843,7 @@
             const t = this.data.tipo;
             const aviso = document.querySelector('#texto-aviso');
 
-            if (t === 'alternar_mute') {
-              EstadoJuego.alternarMuteRapido();
-            } else if (t === 'temp_sumar_1000') {
+            if (t === 'temp_sumar_1000') {
               EstadoJuego.datos.dinero += 1000;
               EstadoJuego.guardar();
               if (aviso) aviso.setAttribute('value', 'Prueba: +$1000 agregados');
@@ -3891,12 +3866,25 @@
               MotorPartida.refrescarUIAjustes();
             } else if (t === 'ajustar_volumen') {
               const pasos = [100, 75, 50, 25, 0];
-              const idx = pasos.indexOf(EstadoJuego.datos.volumen);
+              const actual = EstadoJuego.datos.silenciado ? 0 : EstadoJuego.datos.volumen;
+              const idx = pasos.indexOf(actual);
               const siguienteVol = pasos[(idx + 1) % pasos.length];
               EstadoJuego.datos.volumen = siguienteVol;
               EstadoJuego.datos.silenciado = siguienteVol === 0;
               EstadoJuego.guardar();
               MotorPartida.refrescarUIAjustes();
+            } else if (t === 'ajustar_lentes_vr') {
+              EstadoJuego.datos.modoLentesVR = !EstadoJuego.datos.modoLentesVR;
+              EstadoJuego.guardar();
+              MotorPartida.refrescarUIAjustes();
+              if (aviso) {
+                aviso.setAttribute(
+                  'value',
+                  EstadoJuego.datos.modoLentesVR
+                    ? 'Modo Lentes VR caseros activado'
+                    : 'Modo Lentes VR desactivado'
+                );
+              }
             } else if (t === 'ajustar_fondo') {
               EstadoJuego.datos.equipado.fondos = 'defecto';
               EstadoJuego.datos.colorFondoVR = '';
@@ -4009,7 +3997,12 @@
 
       document.addEventListener('DOMContentLoaded', () => {
         const escena = document.querySelector('a-scene');
-        if (escena) escena.setAttribute('bucle-minijuegos-vr', '');
+        if (escena) {
+          escena.setAttribute('bucle-minijuegos-vr', '');
+          escena.addEventListener('loaded', () => {
+            EstadoJuego.aplicarModoLentesVR();
+          });
+        }
 
         const desbloquearAlPrimerToque = () => {
           intentarReproducirAudioEnInteraccion();
