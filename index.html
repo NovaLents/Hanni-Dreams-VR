@@ -177,7 +177,7 @@
             audioCtxCompartido = new AudioCtx();
           }
           if (audioCtxCompartido.state === 'suspended') {
-            audioCtxCompartido.resume();
+            audioCtxCompartido.resume().catch(() => {});
           }
 
           const ahora = audioCtxCompartido.currentTime;
@@ -390,7 +390,9 @@
         },
         guardar() {
           this.verificarTrofeos();
-          localStorage.setItem('hanniDreamsHistoria10P_V2', JSON.stringify(this.datos));
+          try {
+            localStorage.setItem('hanniDreamsHistoria10P_V2', JSON.stringify(this.datos));
+          } catch (e) {}
           this.aplicarAjustesVisuales();
           this.actualizarHUD();
         },
@@ -1156,27 +1158,33 @@
             this.vidas = 6;
             this.duracionRonda = 90;
             this.colaJuegos = [];
-            desc.setAttribute(
-              'value',
-              'RONDAS INFINITAS\n6 vidas | Empieza en 1:30m y baja 2s por ronda (min 30s)\nSube dificultad y puedes hallar vidas extra'
-            );
+            if (desc) {
+              desc.setAttribute(
+                'value',
+                'RONDAS INFINITAS\n6 vidas | Empieza en 1:30m y baja 2s por ronda (min 30s)\nSube dificultad y puedes hallar vidas extra'
+              );
+            }
           } else if (modo === 'ronda_juego') {
             this.vidas = 3;
             this.duracionRonda = 120;
             this.colaJuegos = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
-            desc.setAttribute(
-              'value',
-              'RONDA POR JUEGO\n5 rondas (1 por cada minijuego, sin repetir)\n3 vidas | 2:00m por ronda | Si pierdes, repites la ronda'
-            );
+            if (desc) {
+              desc.setAttribute(
+                'value',
+                'RONDA POR JUEGO\n5 rondas (1 por cada minijuego, sin repetir)\n3 vidas | 2:00m por ronda | Si pierdes, repites la ronda'
+              );
+            }
           } else if (modo === 'libre_uno') {
             this.vidas = 1;
             this.duracionRonda = TIEMPOS_LIBRE[this.libreTiempoIdx];
             this.dificultadIdx = this.libreDifIdx;
             this.colaJuegos = [this.libreJuegoIdx];
-            desc.setAttribute(
-              'value',
-              `LIBRE - SOLO UNO\nJuego: ${MINIJUEGOS[this.libreJuegoIdx].nombre}\nTiempo: ${this.duracionRonda}s | Dif: ${DIFICULTADES[this.libreDifIdx]} (-30% pts)`
-            );
+            if (desc) {
+              desc.setAttribute(
+                'value',
+                `LIBRE - SOLO UNO\nJuego: ${MINIJUEGOS[this.libreJuegoIdx].nombre}\nTiempo: ${this.duracionRonda}s | Dif: ${DIFICULTADES[this.libreDifIdx]} (-30% pts)`
+              );
+            }
           } else if (modo === 'libre_muchos') {
             if (this.libreOrdenMuchos.length === 0) {
               this.libreOrdenMuchos = [0];
@@ -1186,10 +1194,12 @@
             this.duracionRonda = TIEMPOS_LIBRE[this.libreTiempoIdx];
             this.dificultadIdx = this.libreDifIdx;
             this.colaJuegos = [...this.libreOrdenMuchos];
-            desc.setAttribute(
-              'value',
-              `LIBRE - ENTRE MUCHOS (${this.colaJuegos.length} rondas)\nTiempo: ${this.duracionRonda}s | Dif: ${DIFICULTADES[this.libreDifIdx]} (-30% pts)\nVidas infinitas: repites hasta pasar cada ronda`
-            );
+            if (desc) {
+              desc.setAttribute(
+                'value',
+                `LIBRE - ENTRE MUCHOS (${this.colaJuegos.length} rondas)\nTiempo: ${this.duracionRonda}s | Dif: ${DIFICULTADES[this.libreDifIdx]} (-30% pts)\nVidas infinitas: repites hasta pasar cada ronda`
+              );
+            }
           }
           cambiarPantalla('pantalla-explicacion');
         },
@@ -1219,16 +1229,16 @@
           const txtCabecera = document.querySelector('#hud-cuenta-superior');
           const txtCuenta = document.querySelector('#hud-cuenta-numero');
           const vidasLabel = this.vidas > 100 ? 'Infinitas' : this.vidas;
-          txtCabecera.setAttribute('value', `Ronda ${this.ronda}   |   Vidas: ${vidasLabel}`);
+          if (txtCabecera) txtCabecera.setAttribute('value', `Ronda ${this.ronda}   |   Vidas: ${vidasLabel}`);
 
           let c = 3;
-          txtCuenta.setAttribute('value', '3');
+          if (txtCuenta) txtCuenta.setAttribute('value', '3');
           clearInterval(this.timerInterval);
           this.timerInterval = setInterval(() => {
             if (this.pausado) return;
             c--;
             if (c > 0) {
-              txtCuenta.setAttribute('value', String(c));
+              if (txtCuenta) txtCuenta.setAttribute('value', String(c));
             } else {
               clearInterval(this.timerInterval);
               this.arrancarRonda();
@@ -1253,10 +1263,14 @@
 
         arrancarRonda() {
           cambiarPantalla('arena-minijuego');
-          document.querySelector('#hud-dinero').setAttribute('visible', 'false');
-          document.querySelector('#hud-info').setAttribute('visible', 'false');
-          document.querySelector('#btn-mute-dinero').setAttribute('visible', 'false');
-          document.querySelector('#lbl-mute-dinero').setAttribute('visible', 'false');
+          const hudDinero = document.querySelector('#hud-dinero');
+          const hudInfo = document.querySelector('#hud-info');
+          const btnMute = document.querySelector('#btn-mute-dinero');
+          const lblMute = document.querySelector('#lbl-mute-dinero');
+          if (hudDinero) hudDinero.setAttribute('visible', 'false');
+          if (hudInfo) hudInfo.setAttribute('visible', 'false');
+          if (btnMute) btnMute.setAttribute('visible', 'false');
+          if (lblMute) lblMute.setAttribute('visible', 'false');
 
           for (let i = 0; i < 5; i++) {
             const sub = document.querySelector('#mj-' + i);
@@ -1394,15 +1408,15 @@
           EstadoJuego.guardar();
 
           cambiarPantalla('pantalla-fin');
-          document
-            .querySelector('#titulo-fin')
-            .setAttribute('value', gano ? '¡PARTIDA COMPLETADA!' : 'FIN DE PARTIDA');
-          document
-            .querySelector('#detalle-fin')
-            .setAttribute(
+          const tituloFin = document.querySelector('#titulo-fin');
+          const detalleFin = document.querySelector('#detalle-fin');
+          if (tituloFin) tituloFin.setAttribute('value', gano ? '¡PARTIDA COMPLETADA!' : 'FIN DE PARTIDA');
+          if (detalleFin) {
+            detalleFin.setAttribute(
               'value',
               `${motivo}\nPuntos: ${this.puntosPartida} | Record: ${EstadoJuego.datos.records[this.modo] || 0} | Dinero: +$${this.dineroGanado}`
             );
+          }
         },
 
         salirAlMenu() {
@@ -1728,13 +1742,15 @@
           EstadoJuego.guardar();
 
           cambiarPantalla('pantalla-fin');
-          document.querySelector('#titulo-fin').setAttribute('value', '¡HISTORIA COMPLETADA!');
-          document
-            .querySelector('#detalle-fin')
-            .setAttribute(
+          const tituloFin = document.querySelector('#titulo-fin');
+          const detalleFin = document.querySelector('#detalle-fin');
+          if (tituloFin) tituloFin.setAttribute('value', '¡HISTORIA COMPLETADA!');
+          if (detalleFin) {
+            detalleFin.setAttribute(
               'value',
               'Desbloqueaste Modo Aleatorio, Modo Libre,\nBallesta de Premios en tu Cofre y el Trofeo Lentes VR (+$500)'
             );
+          }
           if (typeof ConfetiMenu !== 'undefined') {
             ConfetiMenu.lanzarCelebracion(8.0);
           }
@@ -2106,17 +2122,21 @@
               const xA = sw.startXA + (sw.endXA - sw.startXA) * tSuave;
               const zA = -3.15 + arco * 0.82;
               const sA = this.cajaSlots[sw.cajaA];
-              sA.actualX = xA;
-              if (sA && sA.grupo && sA.grupo.object3D) {
-                sA.grupo.object3D.position.set(xA, 0.56, zA);
+              if (sA) {
+                sA.actualX = xA;
+                if (sA.grupo && sA.grupo.object3D) {
+                  sA.grupo.object3D.position.set(xA, 0.56, zA);
+                }
               }
 
               const xB = sw.startXB + (sw.endXB - sw.startXB) * tSuave;
               const zB = -3.15 - arco * 0.82;
               const sB = this.cajaSlots[sw.cajaB];
-              sB.actualX = xB;
-              if (sB && sB.grupo && sB.grupo.object3D) {
-                sB.grupo.object3D.position.set(xB, 0.56, zB);
+              if (sB) {
+                sB.actualX = xB;
+                if (sB.grupo && sB.grupo.object3D) {
+                  sB.grupo.object3D.position.set(xB, 0.56, zB);
+                }
               }
 
               if (sw.progreso >= 1) {
@@ -2147,11 +2167,13 @@
                 const cajaIdx = this.cajaPermutacion[slotIdx];
                 const s = this.cajaSlots[cajaIdx];
                 const posFinalX = inicioX + slotIdx * separacion;
-                s.actualX = posFinalX;
-                if (s.grupo && s.grupo.object3D) {
-                  s.grupo.object3D.position.set(posFinalX, 0.56, -3.15);
+                if (s) {
+                  s.actualX = posFinalX;
+                  if (s.grupo && s.grupo.object3D) {
+                    s.grupo.object3D.position.set(posFinalX, 0.56, -3.15);
+                  }
+                  if (s.cajaBox) s.cajaBox.classList.add('clickable');
                 }
-                if (s.cajaBox) s.cajaBox.classList.add('clickable');
               }
               refrescarRaycaster();
 
@@ -2745,7 +2767,7 @@
           if (this.loloFase === 'boca_abierta') {
             estadoTxt = `¡RECUADRO ROJO ABIERTO! (${Math.max(0, this.loloTimerFase).toFixed(1)}s)`;
           } else if (this.loloFase === 'lluvia_comida') {
-            estadoTxt = `¡DESTRUYE LOS 3 OBJETOS LENTOS!`;
+            estadoTxt = '¡DESTRUYE LOS 3 OBJETOS LENTOS!';
           } else {
             estadoTxt = `Lolo rodeandote (${Math.max(0, this.loloTimerFase).toFixed(1)}s)`;
           }
@@ -2944,12 +2966,15 @@
         },
 
         iniciarAnimacionEspecialToma(numToma) {
-          this.detenerAnimacionToma();
+          if (this.animTomaId) {
+            cancelAnimationFrame(this.animTomaId);
+            this.animTomaId = null;
+          }
           this.tiempoTomaLocal = 0;
           let prev = performance.now();
 
           const paso = (ahora) => {
-            if (!this.callbackAvance && this.bloqueado) return;
+            if (!this.callbackAvance || this.bloqueado) return;
             const dt = Math.min(0.08, (ahora - prev) / 1000);
             prev = ahora;
             if (!MotorPartida.pausado) {
@@ -3000,6 +3025,9 @@
           MotorPartida.puntosPartida += puntosGanados;
           EstadoJuego.guardar();
 
+          const aviso = document.querySelector('#texto-aviso');
+          if (aviso && mensajeExito) aviso.setAttribute('value', mensajeExito);
+
           const fn = this.callbackAvance;
           this.callbackAvance = null;
           setTimeout(() => {
@@ -3037,6 +3065,7 @@
         },
 
         iniciarToma(numToma, onTerminar) {
+          this.detenerAnimacionToma();
           this.bloqueado = false;
           this.puedePresionarse = false;
           this.callbackAvance = onTerminar;
@@ -3044,8 +3073,6 @@
 
           if (numToma === 6 || numToma === 8) {
             this.iniciarAnimacionEspecialToma(numToma);
-          } else {
-            this.detenerAnimacionToma();
           }
 
           this.timerEspera30s = setTimeout(() => {
@@ -3125,10 +3152,8 @@
         if (menuPausa) menuPausa.setAttribute('visible', 'false');
         document.querySelectorAll('#menu-pausa-flotante .boton-vr').forEach((b) => b.classList.remove('clickable'));
 
-        if (idDestino !== 'arena-minijuego' && typeof MotorMinijuegosHistoria !== 'undefined') {
-          if (idDestino !== 'arena-minijuego-historia') {
-            MotorMinijuegosHistoria.detener();
-          }
+        if (idDestino !== 'arena-minijuego-historia' && typeof MotorMinijuegosHistoria !== 'undefined') {
+          MotorMinijuegosHistoria.detener();
         }
         if (idDestino !== 'escena-historia' && typeof ControladorTomasHistoria !== 'undefined') {
           ControladorTomasHistoria.detenerAnimacionToma();
