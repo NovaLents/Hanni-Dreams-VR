@@ -5,6 +5,8 @@
     <title>HANNI-DREAMS VR - Historia (Parte 2/10)</title>
     <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
     <script>
+      const MENU_BG_VIDEO_URL = 'https://novalents.github.io/Hanni-Dreams-VR/lv_0_20261209195620.mp4';
+
       const MINIJUEGOS = [
         { id: 0, nombre: 'Vigilancia de Elio', corto: 'Elio' },
         { id: 1, nombre: 'La Mila Voladora', corto: 'Mila' },
@@ -612,8 +614,9 @@
         const vid = document.querySelector('#vid-fondo-menu-principal');
         if (!sky || !vid || MotorPartida.pantallaActual !== 'menu-principal') return;
 
-        const srcVid = vid.getAttribute('src');
-        if (!srcVid) return;
+        if (!vid.getAttribute('src')) {
+          vid.setAttribute('src', MENU_BG_VIDEO_URL);
+        }
 
         sky.removeAttribute('color');
         sky.setAttribute('src', '#vid-fondo-menu-principal');
@@ -656,7 +659,7 @@
           sky.setAttribute('color', cfg.colorRespaldo || EstadoJuego.datos.colorFondoVR || '#17153b');
         } else if (idDestino === 'menu-principal') {
           const vid = document.querySelector('#vid-fondo-menu-principal');
-          if (vid && vid.getAttribute('src')) {
+          if (vid && (vid.getAttribute('src') || MENU_BG_VIDEO_URL)) {
             activarVideoMenuPrincipal();
             return;
           }
@@ -3074,10 +3077,9 @@
   <body>
     <a-scene vr-mode-ui="enabled: true" renderer="antialias: true; alpha: false">
       <a-assets>
-        <!-- PEGA AQUI LA URL DIRECTA DE TU .MP4 PARA EL MENU PRINCIPAL -->
         <video
           id="vid-fondo-menu-principal"
-          src=""
+          src="https://novalents.github.io/Hanni-Dreams-VR/lv_0_20261209195620.mp4"
           loop="true"
           playsinline
           webkit-playsinline
