@@ -12,19 +12,7 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: transparent;
-      }
-
-      #video-fondo-predeterminado {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        object-fit: cover;
-        z-index: 0;
-        pointer-events: none;
-        display: block;
+        background: #000000;
       }
 
       a-scene {
@@ -34,7 +22,6 @@
         width: 100vw;
         height: 100vh;
         z-index: 1;
-        background: transparent !important;
       }
     </style>
     <script>
@@ -121,7 +108,6 @@
 
       const TIEMPOS_LIBRE = [30, 60, 90, 120, 150, 180];
       const DIFICULTADES = ['Facil', 'Normal', 'Dificil', 'Imposible'];
-      const COLORES_FONDO_VR = [];
 
       const TEXTOS_CARTAS = {
         carta_apestosa: 'CARTA APESTOSA\n(Escribe aqui el texto de la Carta Apestosa)',
@@ -171,12 +157,18 @@
       };
 
       let audioCtxCompartido = null;
+      let audioDesbloqueadoPorUsuario = false;
+
+      function obtenerVolumenEfectivo() {
+        if (!EstadoJuego || !EstadoJuego.datos) return 1;
+        if (EstadoJuego.datos.silenciado) return 0;
+        const volCfg = typeof EstadoJuego.datos.volumen === 'number' ? EstadoJuego.datos.volumen / 100 : 1;
+        return Math.max(0, Math.min(1, volCfg));
+      }
+
       function reproducirSonidoBotonTV() {
         try {
-          const volCfg =
-            EstadoJuego && EstadoJuego.datos && typeof EstadoJuego.datos.volumen === 'number'
-              ? EstadoJuego.datos.volumen / 100
-              : 1;
+          const volCfg = obtenerVolumenEfectivo();
           if (volCfg <= 0) return;
 
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -329,6 +321,7 @@
           tiempoMiradaMs: 1000,
           brillo: 1.0,
           volumen: 100,
+          silenciado: false,
           colorFondoVR: '',
           secretoAjustesUsado: false,
           records: {},
@@ -344,41 +337,23 @@
             fondos: 'defecto'
           }
         },
-        reiniciarDatosPorAhora() {
-          localStorage.removeItem('hanniDreamsHistoria10P_V1');
-          localStorage.removeItem('hanniDreamsHistoria10P_V2');
-          this.datos = {
-            dinero: 0,
-            historiaCompletada: false,
-            historiaMinijuegosDesbloqueados: [false, false, false, false],
-            historiaUltimoCheckpoint: 0,
-            tieneBallestaPremios: false,
-            trofeoHistoriaVR: false,
-            trofeoInfinito30: false,
-            trofeoMercadoCompleto: false,
-            tiempoMiradaMs: 1000,
-            brillo: 1.0,
-            volumen: 100,
-            colorFondoVR: '',
-            secretoAjustesUsado: false,
-            records: {},
-            fechaMercado: '',
-            articulosDiaIds: [],
-            comprados: [],
-            tieneLlave: false,
-            cofreAbierto: false,
-            mascaraEndermanPuesta: false,
-            equipado: {
-              botones: 'clasico',
-              cursor: 'clasico',
-              fondos: 'defecto'
+        cargar() {
+          try {
+            const raw = localStorage.getItem('hanniDreamsHistoria10P_V2');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              this.datos = {
+                ...this.datos,
+                ...parsed,
+                equipado: {
+                  ...this.datos.equipado,
+                  ...(parsed.equipado || {})
+                }
+              };
             }
-          };
+          } catch (e) {}
           this.asegurarArticulosDiarios();
           this.guardar();
-        },
-        cargar() {
-          this.reiniciarDatosPorAhora();
         },
         verificarTrofeos() {
           let nuevoTrofeo = false;
@@ -440,15 +415,29 @@
           return false;
         },
         sincronizarMusicaFondo() {
+          const vol = obtenerVolumenEfectivo();
+          const videoMenuEl = document.querySelector('#video-escenario-menu');
+          const esMenuOModos = PANTALLAS_MENU_Y_MODOS.has(MotorPartida.pantallaActual || 'menu-principal');
+
+          if (videoMenuEl) {
+            videoMenuEl.volume = vol;
+            videoMenuEl.muted = vol <= 0 || !esMenuOModos;
+            if (esMenuOModos) {
+              videoMenuEl.play().catch(() => {});
+            } else {
+              videoMenuEl.pause();
+            }
+          }
+
           const fKey = this.datos.equipado.fondos || 'defecto';
           const cfg = FONDOS_CONFIG[fKey] || FONDOS_CONFIG.defecto;
           const nuevoAudioId = cfg.audioId;
-          const vol = Math.max(0, Math.min(1, (this.datos.volumen || 0) / 100));
 
           ['#aud-fondo-doki', '#aud-fondo-roblox', '#aud-fondo-minecraft', '#aud-fondo-comollegaste'].forEach((sel) => {
             const el = document.querySelector(sel);
             if (!el) return;
             el.volume = vol;
+            el.muted = vol <= 0 || sel !== nuevoAudioId;
             if (sel !== nuevoAudioId) el.pause();
           });
 
@@ -456,8 +445,25 @@
             const audioEl = document.querySelector(nuevoAudioId);
             if (audioEl) {
               audioEl.volume = vol;
+              audioEl.muted = false;
               audioEl.play().catch(() => {});
             }
+          }
+        },
+        alternarMuteRapido() {
+          this.datos.silenciado = !this.datos.silenciado;
+          if (!this.datos.silenciado && (this.datos.volumen || 0) <= 0) {
+            this.datos.volumen = 100;
+          }
+          this.guardar();
+          MotorPartida.refrescarUIAjustes();
+          intentarReproducirAudioEnInteraccion();
+          const aviso = document.querySelector('#texto-aviso');
+          if (aviso) {
+            aviso.setAttribute(
+              'value',
+              this.datos.silenciado ? 'Sonido silenciado (Mute)' : `Sonido activo (${this.datos.volumen}%)`
+            );
           }
         },
         aplicarEstiloCursor() {
@@ -504,6 +510,7 @@
           document.querySelectorAll('.boton-vr').forEach((btn) => {
             if (btn.tagName.toLowerCase() !== 'a-box') return;
             if (btn.id && btn.id.startsWith('mercado-img-box-')) return;
+            if (btn.id === 'btn-mute-dinero') return;
 
             if (btn.dataset.bloqueado === 'true') {
               btn.setAttribute('color', '#050811');
@@ -530,6 +537,7 @@
           });
 
           document.querySelectorAll('[data-label-texto]').forEach((lbl) => {
+            if (lbl.id === 'lbl-mute-dinero') return;
             const baseTxt = lbl.getAttribute('data-label-texto');
             const baseColor = lbl.getAttribute('data-label-color') || '#ffffff';
             const estaBloq = lbl.dataset.bloqueado === 'true';
@@ -584,6 +592,9 @@
         actualizarHUD() {
           const dineroTxt = document.querySelector('#hud-dinero');
           const infoTxt = document.querySelector('#hud-info');
+          const btnMute = document.querySelector('#btn-mute-dinero');
+          const lblMute = document.querySelector('#lbl-mute-dinero');
+
           if (dineroTxt) {
             const llaveTag = this.datos.tieneLlave ? ' [LLAVE]' : '';
             dineroTxt.setAttribute('value', `$${this.datos.dinero}${llaveTag}`);
@@ -591,10 +602,26 @@
           if (infoTxt) {
             const segs = (this.datos.tiempoMiradaMs / 1000).toFixed(2);
             const desbCount = (this.datos.historiaMinijuegosDesbloqueados || []).filter(Boolean).length;
-            infoTxt.setAttribute('value', `Mirada: ${segs}s | Vol: ${this.datos.volumen}% | Hist: ${desbCount}/4`);
+            const volLabel = this.datos.silenciado ? 'MUTE' : `${this.datos.volumen}%`;
+            infoTxt.setAttribute('value', `Mirada: ${segs}s | Vol: ${volLabel} | Hist: ${desbCount}/4`);
+          }
+          if (btnMute && lblMute) {
+            const muteado = Boolean(this.datos.silenciado) || (this.datos.volumen || 0) <= 0;
+            btnMute.setAttribute('color', muteado ? '#7f1d1d' : '#0f172a');
+            btnMute.setAttribute('material', 'opacity: 0.85; transparent: true; shader: flat');
+            lblMute.setAttribute('value', muteado ? 'MUTE' : 'SON');
+            lblMute.setAttribute('color', muteado ? '#fca5a5' : '#86efac');
           }
         }
       };
+
+      function intentarReproducirAudioEnInteraccion() {
+        audioDesbloqueadoPorUsuario = true;
+        if (audioCtxCompartido && audioCtxCompartido.state === 'suspended') {
+          audioCtxCompartido.resume().catch(() => {});
+        }
+        EstadoJuego.sincronizarMusicaFondo();
+      }
 
       function pos360(minDist = 2.8, maxDist = 5.0, minY = 0.7, maxY = 2.4) {
         const yaw = (Math.random() * 360 - 180) * (Math.PI / 180);
@@ -647,32 +674,44 @@
       }
 
       function actualizarCieloEscena(idDestino, juegoActual) {
+        const esfera360 = document.querySelector('#esfera-escenario-360');
+        const videoMenuEl = document.querySelector('#video-escenario-menu');
         const sky = document.querySelector('#fondo-menu');
-        const videoEl = document.querySelector('#video-fondo-predeterminado');
         const esMenuOModos = PANTALLAS_MENU_Y_MODOS.has(idDestino);
 
-        if (videoEl) {
-          if (esMenuOModos) {
-            if (!videoEl.getAttribute('src')) {
-              videoEl.setAttribute('src', VIDEO_FONDO_MENU_URL);
-            }
-            videoEl.style.display = 'block';
-            videoEl.play().catch(() => {});
-          } else {
-            videoEl.style.display = 'none';
-            videoEl.pause();
-          }
-        }
-
-        if (!sky) return;
-
         if (esMenuOModos) {
-          sky.setAttribute('visible', 'false');
-          sky.removeAttribute('src');
-          sky.removeAttribute('color');
+          if (videoMenuEl) {
+            if (!videoMenuEl.getAttribute('src')) {
+              videoMenuEl.setAttribute('src', VIDEO_FONDO_MENU_URL);
+            }
+            const vol = obtenerVolumenEfectivo();
+            videoMenuEl.volume = vol;
+            videoMenuEl.muted = !audioDesbloqueadoPorUsuario || vol <= 0;
+            videoMenuEl.play().catch(() => {
+              videoMenuEl.muted = true;
+              videoMenuEl.play().catch(() => {});
+            });
+          }
+
+          if (esfera360) {
+            esfera360.setAttribute('visible', 'true');
+          }
+          if (sky) {
+            sky.setAttribute('visible', 'false');
+            sky.removeAttribute('src');
+            sky.removeAttribute('color');
+          }
           return;
         }
 
+        if (esfera360) {
+          esfera360.setAttribute('visible', 'false');
+        }
+        if (videoMenuEl) {
+          videoMenuEl.pause();
+        }
+
+        if (!sky) return;
         sky.setAttribute('visible', 'true');
 
         if (idDestino === 'arena-minijuego' && juegoActual === 2) {
@@ -690,12 +729,10 @@
             sky.setAttribute('color', '#ffffff');
             return;
           }
-          sky.removeAttribute('src');
-          sky.removeAttribute('color');
-        } else {
-          sky.removeAttribute('src');
-          sky.removeAttribute('color');
         }
+
+        sky.removeAttribute('src');
+        sky.setAttribute('color', '#090d16');
       }
     </script>
     <script>
@@ -1218,6 +1255,8 @@
           cambiarPantalla('arena-minijuego');
           document.querySelector('#hud-dinero').setAttribute('visible', 'false');
           document.querySelector('#hud-info').setAttribute('visible', 'false');
+          document.querySelector('#btn-mute-dinero').setAttribute('visible', 'false');
+          document.querySelector('#lbl-mute-dinero').setAttribute('visible', 'false');
 
           for (let i = 0; i < 5; i++) {
             const sub = document.querySelector('#mj-' + i);
@@ -1415,12 +1454,16 @@
           const fTxt = document.querySelector('#lbl-aj-fondo');
           if (mTxt) mTxt.setAttribute('data-label-texto', `Mirada: ${(EstadoJuego.datos.tiempoMiradaMs / 1000).toFixed(2)}s`);
           if (bTxt) bTxt.setAttribute('data-label-texto', `Brillo: ${Math.round(EstadoJuego.datos.brillo * 100)}%`);
-          if (vTxt) vTxt.setAttribute('data-label-texto', `Volumen: ${EstadoJuego.datos.volumen}%`);
+          if (vTxt) {
+            const etiquetaVol = EstadoJuego.datos.silenciado ? 'MUTE' : `${EstadoJuego.datos.volumen}%`;
+            vTxt.setAttribute('data-label-texto', `Volumen: ${etiquetaVol}`);
+          }
           if (fTxt) fTxt.setAttribute('data-label-texto', 'Cambiar Fondo');
           EstadoJuego.aplicarEstiloBotones();
         }
       };
-
+    </script>
+    <script>
       const MotorHistoria = {
         enModoHistoria: false,
         esPracticaMinijuego: false,
@@ -1784,8 +1827,7 @@
           this.particulas = [];
         }
       };
-    </script>
-    <script>
+
       const MotorMinijuegosHistoria = {
         mjActual: -1,
         tickActivo: false,
@@ -2867,6 +2909,8 @@
 
         reproducirSonidoLogro() {
           try {
+            const volCfg = obtenerVolumenEfectivo();
+            if (volCfg <= 0) return;
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
             const ctx = new AudioCtx();
@@ -2875,7 +2919,7 @@
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(587.33, ctx.currentTime);
             osc.frequency.setValueAtTime(880, ctx.currentTime + 0.09);
-            gain.gain.setValueAtTime(0.14, ctx.currentTime);
+            gain.gain.setValueAtTime(0.14 * volCfg, ctx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
             osc.connect(gain);
             gain.connect(ctx.destination);
@@ -3051,8 +3095,17 @@
           idDestino !== 'arena-minijuego-historia';
         const hudDinero = document.querySelector('#hud-dinero');
         const hudInfo = document.querySelector('#hud-info');
+        const btnMute = document.querySelector('#btn-mute-dinero');
+        const lblMute = document.querySelector('#lbl-mute-dinero');
+
         if (hudDinero) hudDinero.setAttribute('visible', mostrarHudSuperior);
         if (hudInfo) hudInfo.setAttribute('visible', mostrarHudSuperior);
+        if (btnMute) {
+          btnMute.setAttribute('visible', mostrarHudSuperior);
+          if (mostrarHudSuperior) btnMute.classList.add('clickable');
+          else btnMute.classList.remove('clickable');
+        }
+        if (lblMute) lblMute.setAttribute('visible', mostrarHudSuperior);
 
         const btnPausa = document.querySelector('#btn-pausa-global');
         const lblPausa = document.querySelector('#lbl-pausa-global');
@@ -3101,17 +3154,17 @@
     </script>
   </head>
   <body>
-    <video
-      id="video-fondo-predeterminado"
-      src="https://novalents.github.io/Hanni-Dreams-VR/lv_0_20261209195620.mp4"
-      autoplay
-      loop
-      muted
-      playsinline
-      crossorigin="anonymous"></video>
-
-    <a-scene vr-mode-ui="enabled: true" renderer="antialias: true; alpha: true">
+    <a-scene vr-mode-ui="enabled: true" renderer="antialias: true">
       <a-assets>
+        <video
+          id="video-escenario-menu"
+          src="https://novalents.github.io/Hanni-Dreams-VR/lv_0_20261209195620.mp4"
+          autoplay
+          loop
+          muted
+          playsinline
+          webkit-playsinline
+          crossorigin="anonymous"></video>
         <img id="img-fondo-doki" crossorigin="anonymous" src="" />
         <img id="img-fondo-roblox" crossorigin="anonymous" src="" />
         <img id="img-fondo-minecraft" crossorigin="anonymous" src="" />
@@ -3124,7 +3177,18 @@
         <audio id="aud-fondo-comollegaste" loop preload="none" src=""></audio>
       </a-assets>
 
-      <a-sky id="fondo-menu" visible="false"></a-sky>
+      <!-- Escenario VR 360 para Menú y Modos de Juego -->
+      <a-videosphere
+        id="esfera-escenario-360"
+        src="#video-escenario-menu"
+        radius="45"
+        rotation="0 -90 0"
+        visible="true">
+      </a-videosphere>
+
+      <!-- Cielo para otras escenas / fondos personalizados -->
+      <a-sky id="fondo-menu" visible="false" color="#090d16"></a-sky>
+
       <a-entity light="type: ambient; intensity: 0.9"></a-entity>
       <a-entity light="type: directional; intensity: 0.85" position="2 4 3"></a-entity>
 
@@ -3190,7 +3254,31 @@
         </a-camera>
       </a-entity>
 
+      <!-- Marcador de dinero + Botón Mute/Sonido a un lado -->
       <a-text id="hud-dinero" value="$0" align="left" color="#fde047" position="-2.35 2.75 -3.4" scale="0.62 0.62 0.62"></a-text>
+      <a-box
+        id="btn-mute-dinero"
+        class="boton-vr clickable"
+        color="#0f172a"
+        material="opacity: 0.85; transparent: true; shader: flat"
+        position="-1.52 2.74 -3.38"
+        width="0.56"
+        height="0.30"
+        depth="0.03"
+        animacion-carga-mirada
+        accion-ui="tipo: alternar_mute">
+      </a-box>
+      <a-text
+        id="lbl-mute-dinero"
+        data-label-texto="SON"
+        data-label-color="#86efac"
+        value="SON"
+        align="center"
+        color="#86efac"
+        position="-1.52 2.74 -3.34"
+        scale="0.36 0.36 0.36">
+      </a-text>
+
       <a-text id="hud-info" value="Mirada: 1.00s | Vol: 100% | Hist: 0/4" align="right" color="#93c5fd" position="2.35 2.75 -3.4" scale="0.48 0.48 0.48"></a-text>
       <a-text id="texto-aviso" value="" align="center" color="#86efac" position="0 0.14 -3.3" scale="0.48 0.48 0.48"></a-text>
 
@@ -3690,6 +3778,7 @@
           };
 
           this.onClickAnim = () => {
+            intentarReproducirAudioEnInteraccion();
             if (this.el.classList.contains('boton-vr')) {
               reproducirSonidoBotonTV();
             }
@@ -3725,6 +3814,7 @@
         init() {
           const activar = () => {
             if (!esVisibleEnJerarquia(this.el) || !this.el.classList.contains('clickable')) return;
+            intentarReproducirAudioEnInteraccion();
             resetearAroCarga();
             if (this.data.requiereHistoria && !EstadoJuego.datos.historiaCompletada) {
               const aviso = document.querySelector('#texto-aviso');
@@ -3746,11 +3836,14 @@
         init() {
           const ejecutar = () => {
             if (!esVisibleEnJerarquia(this.el) || !this.el.classList.contains('clickable')) return;
+            intentarReproducirAudioEnInteraccion();
             resetearAroCarga();
             const t = this.data.tipo;
             const aviso = document.querySelector('#texto-aviso');
 
-            if (t === 'temp_sumar_1000') {
+            if (t === 'alternar_mute') {
+              EstadoJuego.alternarMuteRapido();
+            } else if (t === 'temp_sumar_1000') {
               EstadoJuego.datos.dinero += 1000;
               EstadoJuego.guardar();
               if (aviso) aviso.setAttribute('value', 'Prueba: +$1000 agregados');
@@ -3774,7 +3867,9 @@
             } else if (t === 'ajustar_volumen') {
               const pasos = [100, 75, 50, 25, 0];
               const idx = pasos.indexOf(EstadoJuego.datos.volumen);
-              EstadoJuego.datos.volumen = pasos[(idx + 1) % pasos.length];
+              const siguienteVol = pasos[(idx + 1) % pasos.length];
+              EstadoJuego.datos.volumen = siguienteVol;
+              EstadoJuego.datos.silenciado = siguienteVol === 0;
               EstadoJuego.guardar();
               MotorPartida.refrescarUIAjustes();
             } else if (t === 'ajustar_fondo') {
@@ -3890,6 +3985,12 @@
       document.addEventListener('DOMContentLoaded', () => {
         const escena = document.querySelector('a-scene');
         if (escena) escena.setAttribute('bucle-minijuegos-vr', '');
+
+        const desbloquearAlPrimerToque = () => {
+          intentarReproducirAudioEnInteraccion();
+        };
+        document.addEventListener('pointerdown', desbloquearAlPrimerToque, { once: true });
+        document.addEventListener('touchstart', desbloquearAlPrimerToque, { once: true });
 
         inicializarCubosTomasConImagen();
         EstadoJuego.cargar();
