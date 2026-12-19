@@ -2,7 +2,7 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>HANNI-DREAMS VR - Historia (Parte 2/10)</title>
+    <title>HANNI-DREAMS VR - Visual Parte 1/2</title>
     <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
     <style>
       html,
@@ -24,6 +24,12 @@
         z-index: 1;
       }
 
+      /* Filtro de Pizza (30s mas brillo y saturacion) */
+      body.filtro-pizza-activo a-scene {
+        filter: brightness(1.38) saturate(1.65);
+        transition: filter 0.35s ease;
+      }
+
       /* Efecto visual complementario para lentes VR caseros */
       body.lentes-caseros-vr::after {
         content: '';
@@ -36,10 +42,133 @@
           radial-gradient(circle at 75% 50%, rgba(0, 0, 0, 0) 36%, rgba(0, 0, 0, 0.78) 62%),
           linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0.92) 50%, rgba(0, 0, 0, 0) 92%, rgba(0, 0, 0, 0.55) 100%);
       }
+
+      /* Pantalla de carga negra con logotipo en transiciones de fondo */
+      #pantalla-carga-transicion {
+        position: fixed;
+        inset: 0;
+        background: #000000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s ease;
+      }
+      #pantalla-carga-transicion.activa {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      #pantalla-carga-transicion img {
+        max-width: 58vw;
+        max-height: 36vh;
+        object-fit: contain;
+      }
+
+      /* Jumpscare de Elio (2 segundos) */
+      #overlay-jumpscare-elio {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.92);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 60;
+      }
+      #overlay-jumpscare-elio.activo {
+        display: flex;
+      }
+      #overlay-jumpscare-elio img {
+        width: 100vw;
+        height: 100vh;
+        object-fit: cover;
+        animation: sacudirJumpscare 0.12s infinite alternate;
+      }
+      @keyframes sacudirJumpscare {
+        from { transform: scale(1.03) rotate(-1.5deg); }
+        to { transform: scale(1.10) rotate(1.5deg); }
+      }
     </style>
     <script>
-      const VIDEO_FONDO_MENU_URL =
-        'https://novalents.github.io/Hanni-Dreams-VR/lv_0_20261209195620.mp4';
+      const BASE_URL = 'https://novalents.github.io/Hanni-Dreams-VR/';
+      const assetUrl = (archivo) => BASE_URL + encodeURIComponent(archivo);
+
+      const VIDEO_FONDO_MENU_URL = assetUrl('lv_0_20261218122742.mp4');
+      const VIDEO_FONDO_MERCADO_URL = assetUrl('lv_0_20261218123455.mp4');
+
+      const TEXTURAS = {
+        logotipo: assetUrl('27 sin título_20261218215245.png'),
+        btnNube: assetUrl('11 sin título_20261214172243.png'),
+        btnKawaii: assetUrl('11 sin título_20261214181703.png'),
+        btnOro: assetUrl('IMG_03a98f7b-71ee-44aa-89e2-0a5d8f10ffa6.png'),
+        btnChocolate: assetUrl('IMG_ed4297a5-09fe-4747-9ae2-82c46b2f4768.png'),
+        btnPausa: assetUrl('12 sin título_20261214190754.png'),
+        marcoInfo: assetUrl('bulb-light-frame-png.png'),
+        trofeoInfinito: assetUrl('14 sin título_20261214202700.png'),
+        trofeoMercado: assetUrl('15 sin título_20261214203953.png'),
+        trofeoHistoria: assetUrl('16 sin título_20261214204610.png'),
+        elioJumpscare: assetUrl('17 sin título2_20261217072535.png'),
+        elioCaminando: assetUrl('17 sin título_20261216090909.png'),
+        elioEnCaja: assetUrl('1797115228845.png'),
+        milaEnCaja: assetUrl('1797342974417.png'),
+        cupcake: assetUrl('1797122787328.png'),
+        cocahelen: assetUrl('1797125694701.png'),
+        cameraNikon: assetUrl('1797563759626.png'),
+        nintendoSwitch: assetUrl('1797564387029.png'),
+        mascaraEnderman: assetUrl('1797126228070.png'),
+        cartaNavidena: assetUrl('1797254319303.png'),
+        cartaCuriosa: assetUrl('1797254797032.png'),
+        cartaApestosa: assetUrl('6 sin título_20261213165833.png'),
+        cartaAmorosa: assetUrl('6 sin título_20261213170440.png'),
+        llaveCofre: assetUrl('1797255044224.png'),
+        pizza: assetUrl('1797255131620.png'),
+        reloj1111: assetUrl('1797255369335.png'),
+        nintendo2ds: assetUrl('1797256726387.png'),
+        ballesta: assetUrl('1797258492366.png'),
+        galletaBallesta: assetUrl('1797258656471.png'),
+        ballestaCargada: assetUrl('8 sin título_20261214083507.png'),
+        ballestaSinCarga: assetUrl('8 sin título_20261214083545.png'),
+        cofreCerrado: assetUrl('9 sin título_20261214170814.png'),
+        cofreAbierto: assetUrl('9 sin título_20261214170816.png'),
+        cursorEstrella: assetUrl('5 sin título_20261213164230.png'),
+        cursorDisco: assetUrl('5 sin título_20261213164441.png'),
+        cursorGerbera: assetUrl('5 sin título_20261213165041.png'),
+        meteorito1: assetUrl('1797515721370.png'),
+        meteorito2: assetUrl('lunar-meteorite-fragment-dark-grey-rough-surface-on-transparent-background-png.png'),
+        powerUp: assetUrl('1797515783836.png'),
+        escudo: assetUrl('1797516678410.png'),
+        aro: assetUrl('1797516807786.png'),
+        milaVoladora: assetUrl('18 sin título_20261217074126.png'),
+        hanniDistraccion1: assetUrl('1797526670710.png'),
+        hanniDistraccion2: assetUrl('20 sin título_20261217191323.png'),
+        hanniDistraccion3: assetUrl('21 sin título_20261217191457.png'),
+        globoGato: assetUrl('19 sin título_20261217082928.png'),
+        globoAnimal: assetUrl('19 sin título_20261217083057.png'),
+        globoKirby: assetUrl('19 sin título_20261217084156.png'),
+        globoCheto: assetUrl('19 sin título_20261217100023.png'),
+        globoRoblox: assetUrl('19 sin título_20261217102125.png'),
+        bomba: assetUrl('19 sin título_20261217104227.png'),
+        mishkaJugando: assetUrl('22 sin título_20261217194212.png'),
+        mishkaDistraida: assetUrl('22 sin título_20261217200257.png'),
+        thorJugando: assetUrl('23 sin título_20261217194749.png'),
+        thorDistraido: assetUrl('23 sin título_20261217200102.png'),
+        pelotaDistrayente: assetUrl('5b8d3373a639e004e1cab527.png'),
+        esferaMusical: assetUrl('24 sin título_20261217200751.png'),
+        loloReposo: assetUrl('25 sin título_20261217214911.png'),
+        loloVulnerable: assetUrl('25 sin título_20261217215604.png'),
+        loloAtacando: assetUrl('25 sin título2_20261217215938.png'),
+        malObjeto: assetUrl('1797566639137.png')
+      };
+
+      const AUDIOS = {
+        perder: assetUrl('Elio - Vida No Soñada (Pantalla de perder) - 1797693996842 2026-12-19 09_26.m4a'),
+        ganar: assetUrl('Elio - Logro Profundo (Pantalla ganadora) - 1797693983807 2026-12-19 09_26.m4a'),
+        mj0: assetUrl('Elio - Suspenso (Minijuego No. 1) - 1797694013009 2026-12-19 09_26.m4a'),
+        mj1: assetUrl('Elio - Nube (Minijuego No. 2) - 1797694033226 2026-12-19 09_27.m4a'),
+        mj2: assetUrl('Elio - Siesta en Fiesta (Minijuego No. 3) - 1797694062430 2026-12-19 09_27.m4a'),
+        mj3: assetUrl('Elio - Dormir en Alerta (Minijuego No. 4) - 1797694767100 2026-12-19 09_39.m4a')
+      };
 
       const PANTALLAS_MENU_Y_MODOS = new Set([
         'menu-principal',
@@ -138,27 +267,27 @@
       };
 
       const CATALOGO_MERCADO = [
-        { id: 'llave_cofre', cat: 'llave', nombre: 'Llave del Cofre', precio: 180, imgSrc: '' },
-        { id: 'cur_estrella', cat: 'cursor', nombre: 'Cursor Estrella', precio: 250, imgSrc: '' },
-        { id: 'cur_disco', cat: 'cursor', nombre: 'Cursor Bola Disco', precio: 500, imgSrc: '' },
+        { id: 'llave_cofre', cat: 'llave', nombre: 'Llave del Cofre', precio: 180, imgSrc: TEXTURAS.llaveCofre },
+        { id: 'cur_estrella', cat: 'cursor', nombre: 'Cursor Estrella', precio: 250, imgSrc: TEXTURAS.cursorEstrella },
+        { id: 'cur_disco', cat: 'cursor', nombre: 'Cursor Bola Disco', precio: 500, imgSrc: TEXTURAS.cursorDisco },
         { id: 'cur_cruz', cat: 'cursor', nombre: 'Cursor de Cruz', precio: 150, imgSrc: '' },
-        { id: 'cur_gerbera', cat: 'cursor', nombre: 'Cursor Gerbera', precio: 230, imgSrc: '' },
-        { id: 'btn_kawaii', cat: 'botones', nombre: 'Botones Kawaii', precio: 480, imgSrc: '' },
-        { id: 'btn_nube', cat: 'botones', nombre: 'Boton Nube', precio: 520, imgSrc: '' },
-        { id: 'btn_chocolate', cat: 'botones', nombre: 'Boton Chocolate', precio: 400, imgSrc: '' },
-        { id: 'btn_oro', cat: 'botones', nombre: 'Boton de Oro', precio: 1111, imgSrc: '' },
+        { id: 'cur_gerbera', cat: 'cursor', nombre: 'Cursor Gerbera', precio: 230, imgSrc: TEXTURAS.cursorGerbera },
+        { id: 'btn_kawaii', cat: 'botones', nombre: 'Botones Kawaii', precio: 480, imgSrc: TEXTURAS.btnKawaii },
+        { id: 'btn_nube', cat: 'botones', nombre: 'Boton Nube', precio: 520, imgSrc: TEXTURAS.btnNube },
+        { id: 'btn_chocolate', cat: 'botones', nombre: 'Boton Chocolate', precio: 400, imgSrc: TEXTURAS.btnChocolate },
+        { id: 'btn_oro', cat: 'botones', nombre: 'Boton de Oro', precio: 1111, imgSrc: TEXTURAS.btnOro },
         { id: 'fondo_doki', cat: 'fondos', nombre: 'Refugio de Doki', precio: 700, imgSrc: '' },
         { id: 'fondo_roblox', cat: 'fondos', nombre: 'Roblox World', precio: 950, imgSrc: '' },
         { id: 'fondo_minecraft', cat: 'fondos', nombre: 'Minecraft', precio: 1400, imgSrc: '' },
         { id: 'fondo_comollegaste', cat: 'fondos', nombre: 'Como llegaste ahi?', precio: 1860, imgSrc: '' },
-        { id: 'carta_apestosa', cat: 'cartas', nombre: 'Carta Apestosa', precio: 50, imgSrc: '' },
-        { id: 'carta_amorosa', cat: 'cartas', nombre: 'Carta Amorosa', precio: 150, imgSrc: '' },
-        { id: 'carta_curiosa', cat: 'cartas', nombre: 'Carta Curiosa', precio: 400, imgSrc: '' },
-        { id: 'carta_navidena', cat: 'cartas', nombre: 'Carta Navidena', precio: 350, imgSrc: '' },
-        { id: 'art_pizza', cat: 'articulos', nombre: 'Pizza Comestible', precio: 45, imgSrc: '' },
-        { id: 'art_reloj', cat: 'articulos', nombre: 'Reloj 23:11', precio: 250, imgSrc: '' },
-        { id: 'art_enderman', cat: 'articulos', nombre: 'Mascara Enderman', precio: 250, imgSrc: '' },
-        { id: 'art_2ds', cat: 'articulos', nombre: 'Nintendo 2DS Azul', precio: 3500, imgSrc: '' }
+        { id: 'carta_apestosa', cat: 'cartas', nombre: 'Carta Apestosa', precio: 50, imgSrc: TEXTURAS.cartaApestosa },
+        { id: 'carta_amorosa', cat: 'cartas', nombre: 'Carta Amorosa', precio: 150, imgSrc: TEXTURAS.cartaAmorosa },
+        { id: 'carta_curiosa', cat: 'cartas', nombre: 'Carta Curiosa', precio: 400, imgSrc: TEXTURAS.cartaCuriosa },
+        { id: 'carta_navidena', cat: 'cartas', nombre: 'Carta Navidena', precio: 350, imgSrc: TEXTURAS.cartaNavidena },
+        { id: 'art_pizza', cat: 'articulos', nombre: 'Pizza Comestible', precio: 45, imgSrc: TEXTURAS.pizza },
+        { id: 'art_reloj', cat: 'articulos', nombre: 'Reloj 11:11', precio: 250, imgSrc: TEXTURAS.reloj1111 },
+        { id: 'art_enderman', cat: 'articulos', nombre: 'Mascara Enderman', precio: 250, imgSrc: TEXTURAS.mascaraEnderman },
+        { id: 'art_2ds', cat: 'articulos', nombre: 'Nintendo 2DS Azul', precio: 3500, imgSrc: TEXTURAS.nintendo2ds }
       ];
 
       const OBJETO_BALLESTA_HISTORIA = {
@@ -166,17 +295,75 @@
         cat: 'historia',
         nombre: 'Ballesta de Premios',
         precio: 0,
-        imgSrc: ''
+        imgSrc: TEXTURAS.ballesta
       };
 
       let audioCtxCompartido = null;
       let audioDesbloqueadoPorUsuario = false;
+      let ultimoFondoClave = '';
+      let timerFiltroPizza = null;
+      let timerJumpscareElio = null;
 
       function obtenerVolumenEfectivo() {
         if (!EstadoJuego || !EstadoJuego.datos) return 1;
         if (EstadoJuego.datos.silenciado) return 0;
         const volCfg = typeof EstadoJuego.datos.volumen === 'number' ? EstadoJuego.datos.volumen / 100 : 1;
         return Math.max(0, Math.min(1, volCfg));
+      }
+
+      function mostrarTransicionCarga(callback) {
+        const capa = document.querySelector('#pantalla-carga-transicion');
+        if (!capa) {
+          if (typeof callback === 'function') callback();
+          return;
+        }
+        capa.classList.add('activa');
+        setTimeout(() => {
+          if (typeof callback === 'function') callback();
+          setTimeout(() => capa.classList.remove('activa'), 260);
+        }, 200);
+      }
+
+      function dispararJumpscareElio() {
+        const ov = document.querySelector('#overlay-jumpscare-elio');
+        if (!ov) return;
+        ov.classList.add('activo');
+        clearTimeout(timerJumpscareElio);
+        timerJumpscareElio = setTimeout(() => {
+          ov.classList.remove('activo');
+        }, 2000);
+      }
+
+      function activarFiltroPizza30s() {
+        document.body.classList.add('filtro-pizza-activo');
+        clearTimeout(timerFiltroPizza);
+        timerFiltroPizza = setTimeout(() => {
+          document.body.classList.remove('filtro-pizza-activo');
+        }, 30000);
+      }
+
+      function reproducirAudioEvento(claveAudio) {
+        const vol = obtenerVolumenEfectivo();
+        const mapa = {
+          perder: '#aud-perder',
+          ganar: '#aud-ganar',
+          mj0: '#aud-mj-0',
+          mj1: '#aud-mj-1',
+          mj2: '#aud-mj-2',
+          mj3: '#aud-mj-3'
+        };
+        Object.entries(mapa).forEach(([k, sel]) => {
+          const el = document.querySelector(sel);
+          if (!el) return;
+          el.volume = vol;
+          if (k === claveAudio && vol > 0) {
+            el.muted = false;
+            el.currentTime = 0;
+            el.play().catch(() => {});
+          } else {
+            el.pause();
+          }
+        });
       }
 
       function reproducirSonidoBotonTV() {
@@ -215,23 +402,6 @@
       function obtenerClaveDia() {
         const d = new Date();
         return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-      }
-
-      function generarTexturaKawaiiDataURL() {
-        const c = document.createElement('canvas');
-        c.width = 256;
-        c.height = 128;
-        const ctx = c.getContext('2d');
-        const grad = ctx.createLinearGradient(0, 0, 0, 128);
-        grad.addColorStop(0, '#f472b6');
-        grad.addColorStop(0.55, '#fbcfe8');
-        grad.addColorStop(1, '#ffffff');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 256, 128);
-        ctx.lineWidth = 12;
-        ctx.strokeStyle = '#fbbf24';
-        ctx.strokeRect(6, 6, 244, 116);
-        return c.toDataURL();
       }
 
       function generarTexturaCuboTomaDataURL(numToma, tituloCorto, colorBase, colorAcento) {
@@ -280,13 +450,8 @@
         configs.forEach((cfg) => {
           const el = document.querySelector(`#${cfg.id}`);
           if (!el) return;
-          const imgEl = cfg.imgSelector ? document.querySelector(cfg.imgSelector) : null;
-          if (imgEl && imgEl.getAttribute('src')) {
-            el.setAttribute('material', `src: ${cfg.imgSelector}; shader: flat`);
-          } else {
-            const dataUrl = generarTexturaCuboTomaDataURL(cfg.num, cfg.etiqueta, cfg.base, cfg.acento);
-            el.setAttribute('material', `src: ${dataUrl}; shader: flat`);
-          }
+          const dataUrl = generarTexturaCuboTomaDataURL(cfg.num, cfg.etiqueta, cfg.base, cfg.acento);
+          el.setAttribute('material', `src: ${dataUrl}; shader: flat`);
         });
       }
 
@@ -318,8 +483,6 @@
           textEl.setAttribute('font', 'roboto');
         }
       }
-
-      let TEXTURA_KAWAII_URI = null;
 
       const EstadoJuego = {
         datos: {
@@ -433,16 +596,23 @@
         sincronizarMusicaFondo() {
           const vol = obtenerVolumenEfectivo();
           const videoMenuEl = document.querySelector('#video-escenario-menu');
-          const esMenuOModos = PANTALLAS_MENU_Y_MODOS.has(MotorPartida.pantallaActual || 'menu-principal');
+          const videoMercadoEl = document.querySelector('#video-escenario-mercado');
+          const pantalla = MotorPartida.pantallaActual || 'menu-principal';
+          const esMenuOModos = PANTALLAS_MENU_Y_MODOS.has(pantalla);
+          const esMercado = pantalla === 'pantalla-mercado';
 
           if (videoMenuEl) {
             videoMenuEl.volume = vol;
             videoMenuEl.muted = vol <= 0 || !esMenuOModos;
-            if (esMenuOModos) {
-              videoMenuEl.play().catch(() => {});
-            } else {
-              videoMenuEl.pause();
-            }
+            if (esMenuOModos) videoMenuEl.play().catch(() => {});
+            else videoMenuEl.pause();
+          }
+
+          if (videoMercadoEl) {
+            videoMercadoEl.volume = vol;
+            videoMercadoEl.muted = vol <= 0 || !esMercado;
+            if (esMercado) videoMercadoEl.play().catch(() => {});
+            else videoMercadoEl.pause();
           }
 
           const fKey = this.datos.equipado.fondos || 'defecto';
@@ -453,11 +623,11 @@
             const el = document.querySelector(sel);
             if (!el) return;
             el.volume = vol;
-            el.muted = vol <= 0 || sel !== nuevoAudioId;
-            if (sel !== nuevoAudioId) el.pause();
+            el.muted = vol <= 0 || sel !== nuevoAudioId || esMercado;
+            if (sel !== nuevoAudioId || esMercado) el.pause();
           });
 
-          if (nuevoAudioId && vol > 0) {
+          if (nuevoAudioId && vol > 0 && !esMercado && esMenuOModos) {
             const audioEl = document.querySelector(nuevoAudioId);
             if (audioEl) {
               audioEl.volume = vol;
@@ -518,13 +688,10 @@
         },
         aplicarEstiloBotones() {
           const btnTipo = this.datos.equipado.botones || 'clasico';
-          if (btnTipo === 'btn_kawaii' && !TEXTURA_KAWAII_URI) {
-            TEXTURA_KAWAII_URI = generarTexturaKawaiiDataURL();
-          }
 
           document.querySelectorAll('.boton-vr').forEach((btn) => {
             if (btn.tagName.toLowerCase() !== 'a-box') return;
-            if (btn.id && btn.id.startsWith('mercado-img-box-')) return;
+            if (btn.id && (btn.id.startsWith('mercado-img-box-') || btn.id.startsWith('cofre-img-box-') || btn.id === 'btn-pausa-global')) return;
 
             if (btn.dataset.bloqueado === 'true') {
               btn.setAttribute('color', '#050811');
@@ -534,16 +701,16 @@
 
             if (btnTipo === 'btn_kawaii') {
               btn.setAttribute('color', '#ffffff');
-              btn.setAttribute('material', `src: ${TEXTURA_KAWAII_URI}; opacity: 0.96; transparent: true; shader: flat`);
+              btn.setAttribute('material', `src: ${TEXTURAS.btnKawaii}; opacity: 0.98; transparent: true; shader: flat`);
             } else if (btnTipo === 'btn_nube') {
-              btn.setAttribute('color', '#e2e8f0');
-              btn.setAttribute('material', 'opacity: 0.92; transparent: true; shader: flat');
+              btn.setAttribute('color', '#ffffff');
+              btn.setAttribute('material', `src: ${TEXTURAS.btnNube}; opacity: 0.98; transparent: true; shader: flat`);
             } else if (btnTipo === 'btn_chocolate') {
-              btn.setAttribute('color', '#4e2a1e');
-              btn.setAttribute('material', 'opacity: 0.94; transparent: true; shader: flat');
+              btn.setAttribute('color', '#ffffff');
+              btn.setAttribute('material', `src: ${TEXTURAS.btnChocolate}; opacity: 0.98; transparent: true; shader: flat`);
             } else if (btnTipo === 'btn_oro') {
-              btn.setAttribute('color', '#eab308');
-              btn.setAttribute('material', 'opacity: 0.95; transparent: true; shader: flat');
+              btn.setAttribute('color', '#ffffff');
+              btn.setAttribute('material', `src: ${TEXTURAS.btnOro}; opacity: 0.98; transparent: true; shader: flat`);
             } else {
               btn.setAttribute('color', '#0f172a');
               btn.setAttribute('material', 'opacity: 0.72; transparent: true; shader: flat');
@@ -681,64 +848,78 @@
 
       function actualizarCieloEscena(idDestino, juegoActual) {
         const esfera360 = document.querySelector('#esfera-escenario-360');
+        const esferaMercado = document.querySelector('#esfera-escenario-mercado');
         const videoMenuEl = document.querySelector('#video-escenario-menu');
+        const videoMercadoEl = document.querySelector('#video-escenario-mercado');
         const sky = document.querySelector('#fondo-menu');
+
+        const esMercado = idDestino === 'pantalla-mercado';
         const esMenuOModos = PANTALLAS_MENU_Y_MODOS.has(idDestino);
-
-        if (esMenuOModos) {
-          if (videoMenuEl) {
-            if (!videoMenuEl.getAttribute('src')) {
-              videoMenuEl.setAttribute('src', VIDEO_FONDO_MENU_URL);
-            }
-            const vol = obtenerVolumenEfectivo();
-            videoMenuEl.volume = vol;
-            videoMenuEl.muted = !audioDesbloqueadoPorUsuario || vol <= 0;
-            videoMenuEl.play().catch(() => {
-              videoMenuEl.muted = true;
-              videoMenuEl.play().catch(() => {});
-            });
-          }
-
-          if (esfera360) {
-            esfera360.setAttribute('visible', 'true');
-          }
-          if (sky) {
-            sky.setAttribute('visible', 'false');
-            sky.removeAttribute('src');
-            sky.removeAttribute('color');
-          }
-          return;
-        }
-
-        if (esfera360) {
-          esfera360.setAttribute('visible', 'false');
-        }
-        if (videoMenuEl) {
-          videoMenuEl.pause();
-        }
-
-        if (!sky) return;
-        sky.setAttribute('visible', 'true');
-
-        if (idDestino === 'arena-minijuego' && juegoActual === 2) {
-          sky.setAttribute('src', '#img-jardin-hanni');
-          sky.setAttribute('color', '#ffffff');
-          return;
-        }
-
         const fKey = (EstadoJuego.datos.equipado && EstadoJuego.datos.equipado.fondos) || 'defecto';
-        const cfg = FONDOS_CONFIG[fKey] || FONDOS_CONFIG.defecto;
-        if (cfg.imgId) {
-          const imgEl = document.querySelector(cfg.imgId);
-          if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
-            sky.setAttribute('src', cfg.imgId);
-            sky.setAttribute('color', '#ffffff');
+        const claveNueva = esMercado ? 'mercado' : esMenuOModos ? 'menu_' + fKey : 'juego_' + juegoActual + '_' + fKey;
+
+        const aplicarCambio = () => {
+          if (esMercado) {
+            if (esfera360) esfera360.setAttribute('visible', 'false');
+            if (videoMenuEl) videoMenuEl.pause();
+            if (sky) sky.setAttribute('visible', 'false');
+            if (esferaMercado) esferaMercado.setAttribute('visible', 'true');
+            if (videoMercadoEl) {
+              const vol = obtenerVolumenEfectivo();
+              videoMercadoEl.volume = vol;
+              videoMercadoEl.muted = !audioDesbloqueadoPorUsuario || vol <= 0;
+              videoMercadoEl.play().catch(() => {
+                videoMercadoEl.muted = true;
+                videoMercadoEl.play().catch(() => {});
+              });
+            }
             return;
           }
-        }
 
-        sky.removeAttribute('src');
-        sky.setAttribute('color', '#090d16');
+          if (esferaMercado) esferaMercado.setAttribute('visible', 'false');
+          if (videoMercadoEl) videoMercadoEl.pause();
+
+          if (esMenuOModos && fKey === 'defecto') {
+            if (videoMenuEl) {
+              const vol = obtenerVolumenEfectivo();
+              videoMenuEl.volume = vol;
+              videoMenuEl.muted = !audioDesbloqueadoPorUsuario || vol <= 0;
+              videoMenuEl.play().catch(() => {
+                videoMenuEl.muted = true;
+                videoMenuEl.play().catch(() => {});
+              });
+            }
+            if (esfera360) esfera360.setAttribute('visible', 'true');
+            if (sky) sky.setAttribute('visible', 'false');
+            return;
+          }
+
+          if (esfera360) esfera360.setAttribute('visible', 'false');
+          if (videoMenuEl) videoMenuEl.pause();
+          if (!sky) return;
+          sky.setAttribute('visible', 'true');
+
+          const cfg = FONDOS_CONFIG[fKey] || FONDOS_CONFIG.defecto;
+          if (cfg.imgId) {
+            const imgEl = document.querySelector(cfg.imgId);
+            if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+              sky.setAttribute('src', cfg.imgId);
+              sky.setAttribute('color', '#ffffff');
+              return;
+            }
+          }
+
+          sky.removeAttribute('src');
+          sky.setAttribute('color', '#090d16');
+        };
+
+        if (ultimoFondoClave && ultimoFondoClave !== claveNueva) {
+          ultimoFondoClave = claveNueva;
+          mostrarTransicionCarga(aplicarCambio);
+        } else {
+          ultimoFondoClave = claveNueva;
+          aplicarCambio();
+        }
       }
     </script>
     <script>
@@ -770,6 +951,8 @@
         puntos2Ds: 0,
         elioAtrapados: 0,
         elioMeta: 10,
+        elioProgresoAcercamiento: 0,
+        hanniTimerDistraccion: 0,
 
         obtenerArticulosDiarios() {
           EstadoJuego.asegurarArticulosDiarios();
@@ -846,7 +1029,7 @@
               imgBox.setAttribute('visible', 'true');
               if (item.imgSrc) {
                 imgBox.setAttribute('color', '#ffffff');
-                imgBox.setAttribute('material', `src: ${item.imgSrc}; transparent: false`);
+                imgBox.setAttribute('material', `src: ${item.imgSrc}; transparent: true; shader: flat`);
               } else {
                 imgBox.setAttribute('color', '#1e293b');
                 imgBox.setAttribute('material', 'opacity: 0.9; transparent: true; shader: flat');
@@ -943,6 +1126,7 @@
 
         refrescarCofreInventario() {
           const cofreGrupo = document.querySelector('#cofre-inventario-trasero');
+          const cofreImg = document.querySelector('#cofre-imagen-estado');
           const candadoTxt = document.querySelector('#cofre-estado-txt');
           const vacioTxt = document.querySelector('#cofre-vacio-txt');
           const selTxt = document.querySelector('#cofre-seleccion-txt');
@@ -960,6 +1144,10 @@
           if (btnCofre) {
             if (mostrarCofre) btnCofre.classList.add('clickable');
             else btnCofre.classList.remove('clickable');
+          }
+
+          if (cofreImg) {
+            cofreImg.setAttribute('src', EstadoJuego.datos.cofreAbierto ? TEXTURAS.cofreAbierto : TEXTURAS.cofreCerrado);
           }
 
           if (!EstadoJuego.datos.tieneLlave) {
@@ -988,12 +1176,14 @@
           for (let i = 0; i < 4; i++) {
             const slot = document.querySelector(`#cofre-item-${i}`);
             const txt = document.querySelector(`#cofre-item-txt-${i}`);
+            const imgBox = document.querySelector(`#cofre-img-box-${i}`);
             const obj = paginaItems[i];
             if (!slot || !txt) continue;
 
             const visibleSlot = mostrarCofre && EstadoJuego.datos.cofreAbierto && Boolean(obj);
             slot.setAttribute('visible', visibleSlot);
             txt.setAttribute('visible', visibleSlot);
+            if (imgBox) imgBox.setAttribute('visible', visibleSlot);
 
             if (visibleSlot) {
               slot.classList.add('clickable');
@@ -1006,6 +1196,16 @@
               const encendido = EstadoJuego.estaObjetoEncendido(obj);
 
               slot.setAttribute('color', encendido ? '#14532d' : '#1e293b');
+              if (imgBox) {
+                if (obj.imgSrc) {
+                  imgBox.setAttribute('color', '#ffffff');
+                  imgBox.setAttribute('material', `src: ${obj.imgSrc}; transparent: true; shader: flat`);
+                } else {
+                  imgBox.setAttribute('color', '#334155');
+                  imgBox.setAttribute('material', 'opacity: 0.9; transparent: true; shader: flat');
+                }
+              }
+
               let etiquetaObj = obj.nombre;
               if (esToggleable) {
                 etiquetaObj = `${obj.nombre} ${encendido ? '[ON]' : '[OFF]'}`;
@@ -1017,9 +1217,9 @@
                 anchor: 'center',
                 baseline: 'center',
                 color: '#ffffff',
-                width: 2.45,
+                width: 2.0,
                 side: 'double',
-                wrapCount: 25
+                wrapCount: 22
               });
             } else {
               slot.classList.remove('clickable');
@@ -1050,6 +1250,7 @@
           const aviso = document.querySelector('#texto-aviso');
           const selTxt = document.querySelector('#cofre-seleccion-txt');
           const panelCarta = document.querySelector('#visor-carta-flotante');
+          const imgCarta = document.querySelector('#img-carta-abierta');
           const txtCarta = document.querySelector('#texto-carta-abierta');
           const panelReloj = document.querySelector('#visor-reloj-2311');
           const panel2Ds = document.querySelector('#visor-2ds-azul');
@@ -1071,6 +1272,7 @@
 
           if (TEXTOS_CARTAS[itemId]) {
             if (txtCarta) txtCarta.setAttribute('value', TEXTOS_CARTAS[itemId]);
+            if (imgCarta && obj && obj.imgSrc) imgCarta.setAttribute('src', obj.imgSrc);
             if (panelCarta) {
               panelCarta.setAttribute('visible', 'true');
               voltearHaciaJugador(panelCarta);
@@ -1086,9 +1288,10 @@
             const idx = EstadoJuego.datos.comprados.indexOf('art_pizza');
             if (idx >= 0) EstadoJuego.datos.comprados.splice(idx, 1);
             EstadoJuego.datos.dinero += 10;
+            activarFiltroPizza30s();
             EstadoJuego.guardar();
             this.refrescarCofreInventario();
-            if (aviso) aviso.setAttribute('value', '¡Comiste la pizza! +$10 de energia');
+            if (aviso) aviso.setAttribute('value', '¡Comiste la pizza! +Brillo y saturacion por 30s');
             return;
           }
 
@@ -1100,7 +1303,7 @@
             const btnCerrarReloj = document.querySelector('#btn-cerrar-reloj');
             if (btnCerrarReloj) btnCerrarReloj.classList.add('clickable');
             refrescarRaycaster();
-            if (aviso) aviso.setAttribute('value', 'El reloj marca las 23:11');
+            if (aviso) aviso.setAttribute('value', 'El reloj marca las 11:11');
             return;
           }
 
@@ -1111,7 +1314,7 @@
               aviso.setAttribute(
                 'value',
                 EstadoJuego.datos.mascaraEndermanPuesta
-                  ? 'Mascara de Enderman [ON]'
+                  ? 'Mascara de Enderman [ON] (Filtro morado)'
                   : 'Mascara de Enderman [OFF]'
               );
             }
@@ -1122,17 +1325,17 @@
             this.juego2DsActivo = true;
             this.puntos2Ds = 0;
             const p2dsTxt = document.querySelector('#txt-2ds-puntos');
-            if (p2dsTxt) p2dsTxt.setAttribute('value', '2DS Azul | Estrellas: 0 (+$5 c/u)');
+            if (p2dsTxt) p2dsTxt.setAttribute('value', 'Face Raiders 360 | Puntos: 0 (+$5 c/u)');
             if (panel2Ds) {
               panel2Ds.setAttribute('visible', 'true');
               voltearHaciaJugador(panel2Ds);
             }
-            const estrellaBtn = document.querySelector('#btn-2ds-estrella');
+            const targetBtn = document.querySelector('#btn-2ds-animal');
             const btnApagar2Ds = document.querySelector('#btn-apagar-2ds');
-            if (estrellaBtn) estrellaBtn.classList.add('clickable');
+            if (targetBtn) targetBtn.classList.add('clickable');
             if (btnApagar2Ds) btnApagar2Ds.classList.add('clickable');
             refrescarRaycaster();
-            if (aviso) aviso.setAttribute('value', '¡Nintendo 2DS Azul encendida! Mira la estrella');
+            if (aviso) aviso.setAttribute('value', '¡Nintendo 2DS encendida! Atrapa a los animales');
             return;
           }
 
@@ -1253,20 +1456,27 @@
         inicializarLogicaMinijuego(idx) {
           this.elioAtrapados = 0;
           this.elioMeta = 10 + this.ronda * 2;
+          this.elioProgresoAcercamiento = 0;
+          this.hanniTimerDistraccion = 0;
+
           const sub = document.querySelector('#mj-' + idx);
           if (!sub) return;
           sub.querySelectorAll('.obj-juego').forEach((el, i) => {
             if (el.id === 'mila-escudo') return;
-            const p = pos360(2.4, 4.4, 0.85, 2.25);
+            const distInicial = idx === 0 ? 5.8 : 3.2;
+            const p = pos360(distInicial, distInicial + 1.2, 0.85, 2.25);
             el.setAttribute('position', `${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.z.toFixed(2)}`);
             el.setAttribute('visible', 'true');
             el.dataset.idxObj = String(i);
+            el.dataset.progreso = '0';
           });
           refrescarRaycaster();
         },
 
         arrancarRonda() {
           cambiarPantalla('arena-minijuego');
+          reproducirAudioEvento('mj' + Math.min(3, this.juegoActual));
+
           const hudDinero = document.querySelector('#hud-dinero');
           const hudInfo = document.querySelector('#hud-info');
           if (hudDinero) hudDinero.setAttribute('visible', 'false');
@@ -1300,7 +1510,8 @@
                 if (this.elioAtrapados >= this.elioMeta) {
                   this.completarRonda();
                 } else {
-                  this.fallarRonda('No completaste la meta de mascotas a tiempo');
+                  dispararJumpscareElio();
+                  this.fallarRonda('¡Elio te atrapo! No completaste la meta a tiempo');
                 }
               } else {
                 this.completarRonda();
@@ -1400,6 +1611,8 @@
         terminarPartida(gano, motivo) {
           this.activa = false;
           clearInterval(this.timerInterval);
+          reproducirAudioEvento(gano ? 'ganar' : 'perder');
+
           EstadoJuego.datos.dinero += this.dineroGanado;
           const prevRecord = Number(EstadoJuego.datos.records[this.modo] || 0);
           if (this.puntosPartida > prevRecord) {
@@ -1423,6 +1636,7 @@
           this.activa = false;
           this.pausado = false;
           clearInterval(this.timerInterval);
+          reproducirAudioEvento(null);
           cambiarPantalla('menu-principal');
         },
 
@@ -1666,6 +1880,7 @@
         onMinijuegoHistoriaGanado(idx) {
           MotorPartida.activa = false;
           clearInterval(MotorPartida.timerInterval);
+          reproducirAudioEvento('ganar');
 
           EstadoJuego.datos.historiaMinijuegosDesbloqueados[idx] = true;
           EstadoJuego.datos.dinero += 150;
@@ -1690,6 +1905,8 @@
         onMinijuegoHistoriaPerdido(idx, motivo) {
           MotorPartida.activa = false;
           clearInterval(MotorPartida.timerInterval);
+          reproducirAudioEvento('perder');
+
           const aviso = document.querySelector('#texto-aviso');
           if (aviso) aviso.setAttribute('value', `${motivo || 'Intentalo de nuevo'} - Reintentando`);
 
@@ -1706,6 +1923,7 @@
           clearInterval(MotorPartida.timerInterval);
           MotorPartida.activa = false;
           MotorPartida.pausado = false;
+          reproducirAudioEvento(null);
 
           if (this.enModoHistoria && !this.esPracticaMinijuego) {
             const paso = this.obtenerPaso(this.pasoActualId);
@@ -1737,6 +1955,7 @@
           MotorPartida.activa = false;
           this.enModoHistoria = false;
           this.esPracticaMinijuego = false;
+          reproducirAudioEvento('ganar');
 
           EstadoJuego.datos.historiaCompletada = true;
           EstadoJuego.datos.tieneBallestaPremios = true;
@@ -1866,17 +2085,8 @@
         morrisTiempoTotal: 0,
         morrisMetaSegundos: 80,
         morrisOllas: [],
-        morrisLlave: {
-          abierta: false,
-          timerLimite: 0,
-          cooldownReabrir: 0
-        },
-        morrisEventosProgramados: {
-          olla1En10s: false,
-          olla2En20s: false,
-          olla3En30s: false,
-          olla4En40s: false
-        },
+        morrisLlave: { abierta: false, timerLimite: 0, cooldownReabrir: 0 },
+        morrisEventosProgramados: { olla1En10s: false, olla2En20s: false, olla3En30s: false, olla4En40s: false },
 
         time21Tiempo: 0,
         time21MetaSegundos: 60,
@@ -1906,21 +2116,22 @@
           this.ultimoFrame = performance.now();
           this.tiempoLocal = 0;
 
-          if (idx === 0) {
-            this.iniciarCajaMilaNuevo(1);
-          } else if (idx === 1) {
-            this.iniciarMorris();
-          } else if (idx === 2) {
-            this.iniciarTime21();
-          } else if (idx === 3) {
-            this.iniciarLoloBoss();
-          }
+          if (idx === 0) this.iniciarCajaMilaNuevo(1);
+          else if (idx === 1) this.iniciarMorris();
+          else if (idx === 2) this.iniciarTime21();
+          else if (idx === 3) this.iniciarLoloBoss();
+
+          const ballestaHud = document.querySelector('#hud-ballesta-lolo');
+          if (ballestaHud) ballestaHud.setAttribute('visible', idx === 3);
         },
 
         detener() {
           this.tickActivo = false;
           this.mjActual = -1;
           this.cajaSwapActivo = null;
+
+          const ballestaHud = document.querySelector('#hud-ballesta-lolo');
+          if (ballestaHud) ballestaHud.setAttribute('visible', 'false');
 
           const contCajas = document.querySelector('#caja-mila-nuevo-contenedor');
           if (contCajas) contCajas.innerHTML = '';
@@ -1961,9 +2172,7 @@
           const hud = document.querySelector('#hud-caja-mila-estado');
           const elioAbajo = document.querySelector('#caja-elio-abajo');
 
-          if (elioAbajo) {
-            elioAbajo.setAttribute('visible', rondaNum >= 3 ? 'true' : 'false');
-          }
+          if (elioAbajo) elioAbajo.setAttribute('visible', rondaNum >= 3 ? 'true' : 'false');
 
           if (hud) {
             const avisoElio = rondaNum >= 3 ? ' | ¡Elio anda abajo!' : '';
@@ -2000,25 +2209,13 @@
               tapa.setAttribute('color', '#78350f');
               tapa.setAttribute('position', '0 0.25 0');
 
-              const milaCabeza = document.createElement('a-sphere');
-              milaCabeza.setAttribute('radius', '0.20');
-              milaCabeza.setAttribute('color', '#ffffff');
-              milaCabeza.setAttribute('position', '0 0.44 0');
-              milaCabeza.setAttribute('visible', i === this.cajaCorrecta ? 'true' : 'false');
-
-              const oreja1 = document.createElement('a-cone');
-              oreja1.setAttribute('radius-bottom', '0.07');
-              oreja1.setAttribute('height', '0.15');
-              oreja1.setAttribute('color', '#fbcfe8');
-              oreja1.setAttribute('position', '-0.10 0.16 0');
-              milaCabeza.appendChild(oreja1);
-
-              const oreja2 = document.createElement('a-cone');
-              oreja2.setAttribute('radius-bottom', '0.07');
-              oreja2.setAttribute('height', '0.15');
-              oreja2.setAttribute('color', '#fbcfe8');
-              oreja2.setAttribute('position', '0.10 0.16 0');
-              milaCabeza.appendChild(oreja2);
+              const milaImg = document.createElement('a-plane');
+              milaImg.setAttribute('src', TEXTURAS.milaEnCaja);
+              milaImg.setAttribute('width', '0.56');
+              milaImg.setAttribute('height', '0.56');
+              milaImg.setAttribute('position', '0 0.54 0');
+              milaImg.setAttribute('material', 'transparent: true; shader: flat; side: double');
+              milaImg.setAttribute('visible', i === this.cajaCorrecta ? 'true' : 'false');
 
               const seleccionarEstaCaja = () => {
                 if (!this.tickActivo || MotorPartida.pausado || this.mjActual !== 0) return;
@@ -2047,15 +2244,10 @@
 
               grupo.appendChild(cajaBox);
               grupo.appendChild(tapa);
-              grupo.appendChild(milaCabeza);
+              grupo.appendChild(milaImg);
               cont.appendChild(grupo);
 
-              this.cajaSlots.push({
-                grupo,
-                cajaBox,
-                milaCabeza,
-                actualX: posX
-              });
+              this.cajaSlots.push({ grupo, cajaBox, milaCabeza: milaImg, actualX: posX });
             }
           }
 
@@ -2128,9 +2320,7 @@
               const sA = this.cajaSlots[sw.cajaA];
               if (sA) {
                 sA.actualX = xA;
-                if (sA.grupo && sA.grupo.object3D) {
-                  sA.grupo.object3D.position.set(xA, 0.56, zA);
-                }
+                if (sA.grupo && sA.grupo.object3D) sA.grupo.object3D.position.set(xA, 0.56, zA);
               }
 
               const xB = sw.startXB + (sw.endXB - sw.startXB) * tSuave;
@@ -2138,9 +2328,7 @@
               const sB = this.cajaSlots[sw.cajaB];
               if (sB) {
                 sB.actualX = xB;
-                if (sB.grupo && sB.grupo.object3D) {
-                  sB.grupo.object3D.position.set(xB, 0.56, zB);
-                }
+                if (sB.grupo && sB.grupo.object3D) sB.grupo.object3D.position.set(xB, 0.56, zB);
               }
 
               if (sw.progreso >= 1) {
@@ -2154,7 +2342,7 @@
             if (this.cajaRonda >= 3 && elioAbajo) {
               elioAbajo.setAttribute('visible', 'true');
               const ex = Math.sin(tiempoSeg * 3.8) * 1.65;
-              const ey = 0.18 + Math.abs(Math.sin(tiempoSeg * 7.2)) * 0.14;
+              const ey = 0.28 + Math.abs(Math.sin(tiempoSeg * 7.2)) * 0.14;
               elioAbajo.setAttribute('position', `${ex.toFixed(2)} ${ey.toFixed(2)} -2.55`);
             }
 
@@ -2173,9 +2361,7 @@
                 const posFinalX = inicioX + slotIdx * separacion;
                 if (s) {
                   s.actualX = posFinalX;
-                  if (s.grupo && s.grupo.object3D) {
-                    s.grupo.object3D.position.set(posFinalX, 0.56, -3.15);
-                  }
+                  if (s.grupo && s.grupo.object3D) s.grupo.object3D.position.set(posFinalX, 0.56, -3.15);
                   if (s.cajaBox) s.cajaBox.classList.add('clickable');
                 }
               }
@@ -2193,17 +2379,8 @@
 
         iniciarMorris() {
           this.morrisTiempoTotal = 0;
-          this.morrisEventosProgramados = {
-            olla1En10s: false,
-            olla2En20s: false,
-            olla3En30s: false,
-            olla4En40s: false
-          };
-          this.morrisLlave = {
-            abierta: false,
-            timerLimite: 0,
-            cooldownReabrir: 0
-          };
+          this.morrisEventosProgramados = { olla1En10s: false, olla2En20s: false, olla3En30s: false, olla4En40s: false };
+          this.morrisLlave = { abierta: false, timerLimite: 0, cooldownReabrir: 0 };
 
           this.morrisOllas = [0, 1, 2, 3].map((idx) => {
             const ollaEl = document.querySelector(`#morris-olla-${idx}`);
@@ -2216,13 +2393,7 @@
             if (burbujaEl) burbujaEl.setAttribute('visible', 'false');
             if (alertaEl) alertaEl.setAttribute('value', '');
 
-            return {
-              id: idx,
-              encendida: false,
-              roja: false,
-              timerRoja: 0,
-              cooldownEncender: 0
-            };
+            return { id: idx, encendida: false, roja: false, timerRoja: 0, cooldownEncender: 0 };
           });
 
           const llaveEl = document.querySelector('#morris-llave-agua');
@@ -2347,9 +2518,7 @@
                 const pulso = 0.85 + Math.abs(Math.sin(tiempoSeg * 14 + i)) * 0.45;
                 burbujaEl.setAttribute('scale', `${pulso.toFixed(2)} ${pulso.toFixed(2)} ${pulso.toFixed(2)}`);
               }
-              if (alertaEl) {
-                alertaEl.setAttribute('value', `¡${Math.max(0, olla.timerRoja).toFixed(1)}s!`);
-              }
+              if (alertaEl) alertaEl.setAttribute('value', `¡${Math.max(0, olla.timerRoja).toFixed(1)}s!`);
               if (olla.timerRoja <= 0) {
                 this.detener();
                 MotorHistoria.onMinijuegoHistoriaPerdido(1, `¡Explotó la olla ${i + 1}!`);
@@ -2357,21 +2526,14 @@
               }
             } else if (olla.cooldownEncender > 0) {
               olla.cooldownEncender -= dt;
-              if (olla.cooldownEncender <= 0) {
-                this.encenderOllaMorris(i);
-              }
+              if (olla.cooldownEncender <= 0) this.encenderOllaMorris(i);
             }
           }
 
           if (this.morrisLlave.abierta) {
             this.morrisLlave.timerLimite -= dt;
             const alertaLlave = document.querySelector('#morris-llave-alerta');
-            if (alertaLlave) {
-              alertaLlave.setAttribute(
-                'value',
-                `¡${Math.max(0, this.morrisLlave.timerLimite).toFixed(1)}s!`
-              );
-            }
+            if (alertaLlave) alertaLlave.setAttribute('value', `¡${Math.max(0, this.morrisLlave.timerLimite).toFixed(1)}s!`);
             if (this.morrisLlave.timerLimite <= 0) {
               this.detener();
               MotorHistoria.onMinijuegoHistoriaPerdido(1, '¡No cerraste la llave izquierda a tiempo!');
@@ -2379,9 +2541,7 @@
             }
           } else if (this.morrisLlave.cooldownReabrir > 0) {
             this.morrisLlave.cooldownReabrir -= dt;
-            if (this.morrisLlave.cooldownReabrir <= 0) {
-              this.abrirLlaveMorris();
-            }
+            if (this.morrisLlave.cooldownReabrir <= 0) this.abrirLlaveMorris();
           }
 
           const hudMorris = document.querySelector('#hud-cocinando-morris-estado');
@@ -2434,9 +2594,16 @@
             { x: 1.05, y: 0.98 }
           ];
           const elegida = zonas[Math.floor(Math.random() * zonas.length)];
-
           const z = -6.8;
-          const tipoVisual = Math.floor(Math.random() * 5);
+
+          const spritesTime21 = [
+            TEXTURAS.cupcake,
+            TEXTURAS.cocahelen,
+            TEXTURAS.cameraNikon,
+            TEXTURAS.nintendoSwitch
+          ];
+          const spriteElegido = spritesTime21[Math.floor(Math.random() * spritesTime21.length)];
+
           const ent = document.createElement('a-entity');
           ent.setAttribute('position', `${elegida.x.toFixed(2)} ${elegida.y.toFixed(2)} ${z}`);
 
@@ -2447,61 +2614,12 @@
           hitbox.setAttribute('animacion-carga-mirada', '');
           ent.appendChild(hitbox);
 
-          if (tipoVisual === 0) {
-            const pizza = document.createElement('a-cone');
-            pizza.setAttribute('radius-bottom', '0.58');
-            pizza.setAttribute('height', '0.95');
-            pizza.setAttribute('rotation', '0 0 -145');
-            pizza.setAttribute('color', '#f59e0b');
-            const pep1 = document.createElement('a-sphere');
-            pep1.setAttribute('radius', '0.11');
-            pep1.setAttribute('color', '#dc2626');
-            pep1.setAttribute('position', '0 -0.10 0.28');
-            ent.appendChild(pizza);
-            ent.appendChild(pep1);
-          } else if (tipoVisual === 1) {
-            const cuerpo = document.createElement('a-cylinder');
-            cuerpo.setAttribute('radius', '0.28');
-            cuerpo.setAttribute('height', '0.68');
-            cuerpo.setAttribute('rotation', '0 0 90');
-            cuerpo.setAttribute('color', '#ea580c');
-            const foco = document.createElement('a-sphere');
-            foco.setAttribute('radius', '0.26');
-            foco.setAttribute('color', '#fde047');
-            foco.setAttribute('position', '0.32 0 0');
-            ent.appendChild(cuerpo);
-            ent.appendChild(foco);
-          } else if (tipoVisual === 2) {
-            const disco = document.createElement('a-sphere');
-            disco.setAttribute('radius', '0.48');
-            disco.setAttribute('color', '#38bdf8');
-            const aro = document.createElement('a-torus');
-            aro.setAttribute('radius', '0.50');
-            aro.setAttribute('radius-tubular', '0.03');
-            aro.setAttribute('color', '#e0f2fe');
-            ent.appendChild(disco);
-            ent.appendChild(aro);
-          } else if (tipoVisual === 3) {
-            const cd = document.createElement('a-ring');
-            cd.setAttribute('radius-inner', '0.14');
-            cd.setAttribute('radius-outer', '0.52');
-            cd.setAttribute('color', '#cbd5e1');
-            ent.appendChild(cd);
-          } else {
-            const camBody = document.createElement('a-box');
-            camBody.setAttribute('width', '0.88');
-            camBody.setAttribute('height', '0.64');
-            camBody.setAttribute('depth', '0.34');
-            camBody.setAttribute('color', '#94a3b8');
-            const lente = document.createElement('a-cylinder');
-            lente.setAttribute('radius', '0.26');
-            lente.setAttribute('height', '0.22');
-            lente.setAttribute('rotation', '90 0 0');
-            lente.setAttribute('position', '0 0 0.22');
-            lente.setAttribute('color', '#0284c7');
-            ent.appendChild(camBody);
-            ent.appendChild(lente);
-          }
+          const sprite = document.createElement('a-plane');
+          sprite.setAttribute('src', spriteElegido);
+          sprite.setAttribute('width', '0.96');
+          sprite.setAttribute('height', '0.96');
+          sprite.setAttribute('material', 'transparent: true; shader: flat; side: double');
+          ent.appendChild(sprite);
 
           const itemData = {
             el: ent,
@@ -2569,10 +2687,7 @@
 
               if (this.time21Golpes >= 2) {
                 this.detener();
-                MotorHistoria.onMinijuegoHistoriaPerdido(
-                  2,
-                  '¡Recibiste 2 golpes en Time 21!'
-                );
+                MotorHistoria.onMinijuegoHistoriaPerdido(2, '¡Recibiste 2 golpes en Time 21!');
                 return;
               }
             }
@@ -2631,9 +2746,7 @@
           this.loloTimerCambioOrbita -= dt;
           if (this.loloTimerCambioOrbita <= 0) {
             this.loloTimerCambioOrbita = 1.2 + Math.random() * 2.1;
-            if (Math.random() < 0.55) {
-              this.loloDirOrbita *= -1;
-            }
+            if (Math.random() < 0.55) this.loloDirOrbita *= -1;
             this.loloVelOrbita = Math.random() < 0.5 ? 0.35 + Math.random() * 0.25 : 1.15 + Math.random() * 0.45;
           }
 
@@ -2651,10 +2764,12 @@
           const bocaRoja = document.querySelector('#lolo-boca-abierta');
           const panelBlanco = document.querySelector('#lolo-foto-panel');
 
-          if (bocaRoja) {
-            bocaRoja.setAttribute('visible', fase === 'boca_abierta' ? 'true' : 'false');
-          }
+          if (bocaRoja) bocaRoja.setAttribute('visible', fase === 'boca_abierta' ? 'true' : 'false');
           if (panelBlanco) {
+            let srcLolo = TEXTURAS.loloReposo;
+            if (fase === 'boca_abierta') srcLolo = TEXTURAS.loloVulnerable;
+            if (fase === 'lluvia_comida') srcLolo = TEXTURAS.loloAtacando;
+            panelBlanco.setAttribute('material', `src: ${srcLolo}; shader: flat; side: double; transparent: true`);
             const escala = fase === 'boca_abierta' ? '1.08 1.08 1.08' : '1 1 1';
             panelBlanco.setAttribute('scale', escala);
           }
@@ -2667,9 +2782,7 @@
 
           const loloPos = this.obtenerPosicionActualLolo();
           const targetPos = new THREE.Vector3(0, 1.6, 0);
-          if (camObj && camObj.object3D) {
-            camObj.object3D.getWorldPosition(targetPos);
-          }
+          if (camObj && camObj.object3D) camObj.object3D.getWorldPosition(targetPos);
 
           const origen = new THREE.Vector3(
             loloPos.x + (Math.random() - 0.5) * 0.45,
@@ -2691,14 +2804,14 @@
           hitbox.setAttribute('material', 'opacity: 0.01; transparent: true; shader: flat');
           hitbox.setAttribute('animacion-carga-mirada', '');
 
-          const cajaVisual = document.createElement('a-box');
-          cajaVisual.setAttribute('width', '0.46');
-          cajaVisual.setAttribute('height', '0.34');
-          cajaVisual.setAttribute('depth', '0.24');
-          cajaVisual.setAttribute('color', '#fb7185');
+          const visualMal = document.createElement('a-plane');
+          visualMal.setAttribute('src', TEXTURAS.malObjeto);
+          visualMal.setAttribute('width', '0.58');
+          visualMal.setAttribute('height', '0.58');
+          visualMal.setAttribute('material', 'transparent: true; shader: flat; side: double');
 
           objetoEnemigo.appendChild(hitbox);
-          objetoEnemigo.appendChild(cajaVisual);
+          objetoEnemigo.appendChild(visualMal);
 
           const destruirObjetoLolo = () => {
             const idxComida = this.loloComidasEnemigas.findIndex((item) => item.el === objetoEnemigo);
@@ -2735,7 +2848,15 @@
         dispararCroquetaBallesta() {
           const cont = document.querySelector('#lolo-proyectiles-contenedor');
           const cam = document.querySelector('a-camera');
+          const ballestaHud = document.querySelector('#hud-ballesta-lolo');
           if (!cont || !cam || !cam.object3D) return;
+
+          if (ballestaHud) {
+            ballestaHud.setAttribute('src', TEXTURAS.ballestaSinCarga);
+            setTimeout(() => {
+              if (ballestaHud) ballestaHud.setAttribute('src', TEXTURAS.ballestaCargada);
+            }, 320);
+          }
 
           const origen = new THREE.Vector3();
           const dir = new THREE.Vector3();
@@ -2747,9 +2868,11 @@
           const inicioY = origen.y + dir.y * 0.45 - 0.05;
           const inicioZ = origen.z + dir.z * 0.45;
 
-          const croquetaEl = document.createElement('a-sphere');
-          croquetaEl.setAttribute('radius', '0.13');
-          croquetaEl.setAttribute('color', '#f59e0b');
+          const croquetaEl = document.createElement('a-plane');
+          croquetaEl.setAttribute('src', TEXTURAS.galletaBallesta);
+          croquetaEl.setAttribute('width', '0.26');
+          croquetaEl.setAttribute('height', '0.26');
+          croquetaEl.setAttribute('material', 'transparent: true; shader: flat; side: double');
           croquetaEl.setAttribute('position', `${inicioX.toFixed(2)} ${inicioY.toFixed(2)} ${inicioZ.toFixed(2)}`);
 
           cont.appendChild(croquetaEl);
@@ -2794,9 +2917,7 @@
 
           const bocaRoja = document.querySelector('#lolo-boca-abierta');
           const posBocaMundo = new THREE.Vector3();
-          if (bocaRoja && bocaRoja.object3D) {
-            bocaRoja.object3D.getWorldPosition(posBocaMundo);
-          }
+          if (bocaRoja && bocaRoja.object3D) bocaRoja.object3D.getWorldPosition(posBocaMundo);
 
           for (let i = this.loloCroquetas.length - 1; i >= 0; i--) {
             const cr = this.loloCroquetas[i];
@@ -2804,9 +2925,7 @@
             cr.y += cr.vy * dt;
             cr.z += cr.vz * dt;
 
-            if (cr.el && cr.el.object3D) {
-              cr.el.object3D.position.set(cr.x, cr.y, cr.z);
-            }
+            if (cr.el && cr.el.object3D) cr.el.object3D.position.set(cr.x, cr.y, cr.z);
 
             let impactada = false;
 
@@ -2828,11 +2947,7 @@
             }
 
             if (!impactada && this.loloFase === 'boca_abierta') {
-              const dBoca = Math.hypot(
-                cr.x - posBocaMundo.x,
-                cr.y - posBocaMundo.y,
-                cr.z - posBocaMundo.z
-              );
+              const dBoca = Math.hypot(cr.x - posBocaMundo.x, cr.y - posBocaMundo.y, cr.z - posBocaMundo.z);
               if (dBoca < 0.82) {
                 impactada = true;
                 this.loloPremiosEntregados++;
@@ -2965,9 +3080,7 @@
             this.timerEspera30s = null;
           }
           const camRig = document.querySelector('#camara-principal');
-          if (camRig && camRig.object3D) {
-            camRig.object3D.position.set(0, 0, 0);
-          }
+          if (camRig && camRig.object3D) camRig.object3D.position.set(0, 0, 0);
         },
 
         iniciarAnimacionEspecialToma(numToma) {
@@ -2982,9 +3095,7 @@
             if (!this.callbackAvance || this.bloqueado) return;
             const dt = Math.min(0.08, (ahora - prev) / 1000);
             prev = ahora;
-            if (!MotorPartida.pausado) {
-              this.tiempoTomaLocal += dt;
-            }
+            if (!MotorPartida.pausado) this.tiempoTomaLocal += dt;
 
             const t = this.tiempoTomaLocal;
             const camRig = document.querySelector('#camara-principal');
@@ -3006,10 +3117,7 @@
               const cuboToma8 = document.querySelector('#toma8-ballesta-objetivo');
               if (cuboToma8) {
                 const factorCrecer = 1 + Math.min(0.65, t * 0.02);
-                cuboToma8.setAttribute(
-                  'scale',
-                  `${factorCrecer.toFixed(2)} ${factorCrecer.toFixed(2)} ${factorCrecer.toFixed(2)}`
-                );
+                cuboToma8.setAttribute('scale', `${factorCrecer.toFixed(2)} ${factorCrecer.toFixed(2)} ${factorCrecer.toFixed(2)}`);
               }
             }
 
@@ -3036,16 +3144,12 @@
           const fn = this.callbackAvance;
           this.callbackAvance = null;
           setTimeout(() => {
-            if (!MotorPartida.pausado && typeof fn === 'function') {
-              fn();
-            }
+            if (!MotorPartida.pausado && typeof fn === 'function') fn();
           }, 350);
         },
 
         prepararInteractivosToma(numToma) {
-          document.querySelectorAll('.obj-toma-hist').forEach((el) => {
-            el.classList.remove('clickable');
-          });
+          document.querySelectorAll('.obj-toma-hist').forEach((el) => el.classList.remove('clickable'));
           const mapaSelectores = {
             1: ['#toma1-elio-objetivo'],
             2: ['#toma2-caja-objetivo'],
@@ -3058,8 +3162,7 @@
             9: ['#toma9-llave-objetivo'],
             10: ['#toma10-cubo-final']
           };
-          const lista = mapaSelectores[numToma] || [];
-          lista.forEach((sel) => {
+          (mapaSelectores[numToma] || []).forEach((sel) => {
             const el = document.querySelector(sel);
             if (el) {
               if (this.puedePresionarse) el.classList.add('clickable');
@@ -3076,9 +3179,7 @@
           this.callbackAvance = onTerminar;
           this.prepararInteractivosToma(numToma);
 
-          if (numToma === 6 || numToma === 8) {
-            this.iniciarAnimacionEspecialToma(numToma);
-          }
+          if (numToma === 6 || numToma === 8) this.iniciarAnimacionEspecialToma(numToma);
 
           this.timerEspera30s = setTimeout(() => {
             this.puedePresionarse = true;
@@ -3132,7 +3233,6 @@
         if (hudInfo) hudInfo.setAttribute('visible', mostrarHudSuperior);
 
         const btnPausa = document.querySelector('#btn-pausa-global');
-        const lblPausa = document.querySelector('#lbl-pausa-global');
         const mostrarPausa =
           idDestino === 'arena-minijuego' ||
           idDestino === 'pantalla-cuenta' ||
@@ -3143,7 +3243,6 @@
           if (mostrarPausa) btnPausa.classList.add('clickable');
           else btnPausa.classList.remove('clickable');
         }
-        if (lblPausa) lblPausa.setAttribute('visible', mostrarPausa);
 
         const menuPausa = document.querySelector('#menu-pausa-flotante');
         if (menuPausa) menuPausa.setAttribute('visible', 'false');
@@ -3176,39 +3275,43 @@
     </script>
   </head>
   <body>
+    <!-- Pantalla de carga negra con logotipo en transiciones de fondo -->
+    <div id="pantalla-carga-transicion">
+      <img id="img-carga-logo" src="" alt="HANNI-DREAMS VR" />
+    </div>
+
+    <!-- Jumpscare de Elio (2 segundos) -->
+    <div id="overlay-jumpscare-elio">
+      <img id="img-jumpscare-elio" src="" alt="Elio Jumpscare" />
+    </div>
+
     <a-scene vr-mode-ui="enabled: true" renderer="antialias: true">
       <a-assets>
-        <video
-          id="video-escenario-menu"
-          src="https://novalents.github.io/Hanni-Dreams-VR/lv_0_20261209195620.mp4"
-          autoplay
-          loop
-          muted
-          playsinline
-          webkit-playsinline
-          crossorigin="anonymous"></video>
+        <video id="video-escenario-menu" autoplay loop muted playsinline webkit-playsinline crossorigin="anonymous"></video>
+        <video id="video-escenario-mercado" autoplay loop muted playsinline webkit-playsinline crossorigin="anonymous"></video>
         <img id="img-fondo-doki" crossorigin="anonymous" src="" />
         <img id="img-fondo-roblox" crossorigin="anonymous" src="" />
         <img id="img-fondo-minecraft" crossorigin="anonymous" src="" />
         <img id="img-fondo-comollegaste" crossorigin="anonymous" src="" />
-        <img id="img-jardin-hanni" crossorigin="anonymous" src="" />
-        <img id="img-lolo-boss" crossorigin="anonymous" src="" />
         <audio id="aud-fondo-doki" loop preload="none" src=""></audio>
         <audio id="aud-fondo-roblox" loop preload="none" src=""></audio>
         <audio id="aud-fondo-minecraft" loop preload="none" src=""></audio>
         <audio id="aud-fondo-comollegaste" loop preload="none" src=""></audio>
+        <audio id="aud-perder" preload="none" src=""></audio>
+        <audio id="aud-ganar" preload="none" src=""></audio>
+        <audio id="aud-mj-0" loop preload="none" src=""></audio>
+        <audio id="aud-mj-1" loop preload="none" src=""></audio>
+        <audio id="aud-mj-2" loop preload="none" src=""></audio>
+        <audio id="aud-mj-3" loop preload="none" src=""></audio>
       </a-assets>
 
-      <!-- Escenario VR 360 para Menú y Modos de Juego -->
-      <a-videosphere
-        id="esfera-escenario-360"
-        src="#video-escenario-menu"
-        radius="45"
-        rotation="0 -90 0"
-        visible="true">
-      </a-videosphere>
+      <!-- Escenario VR 360 predeterminado -->
+      <a-videosphere id="esfera-escenario-360" src="#video-escenario-menu" radius="45" rotation="0 -90 0" visible="true"></a-videosphere>
 
-      <!-- Cielo para otras escenas / fondos personalizados -->
+      <!-- Escenario VR 360 exclusivo del Mercado -->
+      <a-videosphere id="esfera-escenario-mercado" src="#video-escenario-mercado" radius="45" rotation="0 -90 0" visible="false"></a-videosphere>
+
+      <!-- Cielo para fondos comprados / minijuegos -->
       <a-sky id="fondo-menu" visible="false" color="#090d16"></a-sky>
 
       <a-entity light="type: ambient; intensity: 0.9"></a-entity>
@@ -3235,20 +3338,29 @@
             </a-ring>
 
             <a-entity id="cur-vis-estrella" visible="false">
-              <a-octahedron color="#fde047" radius="0.03"></a-octahedron>
+              <a-plane id="cur-img-estrella" width="0.085" height="0.085" material="transparent: true; shader: flat"></a-plane>
             </a-entity>
             <a-entity id="cur-vis-disco" visible="false">
-              <a-sphere color="#38bdf8" radius="0.028"></a-sphere>
+              <a-plane id="cur-img-disco" width="0.085" height="0.085" material="transparent: true; shader: flat"></a-plane>
             </a-entity>
             <a-entity id="cur-vis-cruz" visible="false">
               <a-box color="#a3e635" width="0.055" height="0.012" depth="0.01"></a-box>
               <a-box color="#a3e635" width="0.012" height="0.055" depth="0.01"></a-box>
             </a-entity>
             <a-entity id="cur-vis-gerbera" visible="false">
-              <a-sphere color="#f472b6" radius="0.02"></a-sphere>
-              <a-sphere color="#fde047" radius="0.01" position="0 0 0.012"></a-sphere>
+              <a-plane id="cur-img-gerbera" width="0.085" height="0.085" material="transparent: true; shader: flat"></a-plane>
             </a-entity>
           </a-cursor>
+
+          <!-- Ballesta sostenida en Lolo Boss (cargada / sin carga) -->
+          <a-plane
+            id="hud-ballesta-lolo"
+            visible="false"
+            width="0.62"
+            height="0.48"
+            position="0 -0.44 -0.95"
+            material="transparent: true; shader: flat">
+          </a-plane>
 
           <a-text
             id="hud-juego-camara"
@@ -3268,10 +3380,11 @@
             material="color: #000000; opacity: 0; transparent: true; side: double; depthWrite: false">
           </a-plane>
 
+          <!-- Filtro morado de la Mascara de Enderman -->
           <a-entity id="filtro-mascara-enderman" visible="false" position="0 0 -0.32">
-            <a-plane color="#09090b" width="1.8" height="1.8" material="opacity: 0.42; transparent: true; shader: flat"></a-plane>
-            <a-box color="#c084fc" width="0.18" height="0.045" depth="0.01" position="-0.16 0.04 0.01" material="shader: flat"></a-box>
-            <a-box color="#c084fc" width="0.18" height="0.045" depth="0.01" position="0.16 0.04 0.01" material="shader: flat"></a-box>
+            <a-plane color="#7e22ce" width="1.8" height="1.8" material="opacity: 0.40; transparent: true; shader: flat"></a-plane>
+            <a-box color="#e879f9" width="0.18" height="0.045" depth="0.01" position="-0.16 0.04 0.01" material="shader: flat"></a-box>
+            <a-box color="#e879f9" width="0.18" height="0.045" depth="0.01" position="0.16 0.04 0.01" material="shader: flat"></a-box>
           </a-entity>
         </a-camera>
       </a-entity>
@@ -3281,11 +3394,11 @@
       <a-text id="hud-info" value="Mirada: 1.00s | Vol: 100% | Hist: 0/4" align="right" color="#93c5fd" position="2.35 2.75 -3.4" scale="0.48 0.48 0.48"></a-text>
       <a-text id="texto-aviso" value="" align="center" color="#86efac" position="0 0.14 -3.3" scale="0.48 0.48 0.48"></a-text>
 
-      <a-box id="btn-pausa-global" class="boton-vr" visible="false" color="#7f1d1d" material="opacity: 0.85; transparent: true" position="2.15 2.38 -3.3" width="0.78" height="0.36" depth="0.03" animacion-carga-mirada accion-ui="tipo: alternar_pausa"></a-box>
-      <a-text id="lbl-pausa-global" visible="false" data-label-texto="PAUSA" data-label-color="#ffffff" value="PAUSA" align="center" color="#ffffff" position="2.15 2.38 -3.26" scale="0.44 0.44 0.44"></a-text>
+      <!-- Boton de pausa visual -->
+      <a-plane id="btn-pausa-global" class="boton-vr" visible="false" position="2.15 2.38 -3.3" width="0.56" height="0.56" material="transparent: true; shader: flat" animacion-carga-mirada accion-ui="tipo: alternar_pausa"></a-plane>
 
       <a-entity id="menu-pausa-flotante" visible="false">
-        <a-box color="#090d16" material="opacity: 0.95; transparent: true" position="0 1.65 -2.45" width="2.25" height="1.52" depth="0.04"></a-box>
+        <a-plane class="marco-info-ui" width="2.45" height="1.75" position="0 1.65 -2.45" material="transparent: true; shader: flat"></a-plane>
         <a-text value="JUEGO EN PAUSA" align="center" color="#fde047" position="0 2.15 -2.40" scale="0.70 0.70 0.70"></a-text>
 
         <a-box class="boton-vr" color="#14532d" material="opacity: 0.92; transparent: true" position="0 1.72 -2.40" width="1.56" height="0.36" depth="0.03" animacion-carga-mirada accion-ui="tipo: alternar_pausa"></a-box>
@@ -3297,7 +3410,7 @@
 
       <!-- 1. MENU PRINCIPAL -->
       <a-entity id="menu-principal" visible="true">
-        <a-text value="HANNI-DREAMS VR" align="center" color="#ffffff" position="0 2.35 -3.6" scale="1.45 1.45 1.45"></a-text>
+        <a-plane id="logo-menu-principal" width="2.8" height="0.92" position="0 2.48 -3.55" material="transparent: true; shader: flat"></a-plane>
 
         <a-box class="boton-vr clickable" color="#0f172a" material="opacity: 0.65; transparent: true" position="-1.56 1.55 -3.4" width="1.26" height="0.62" depth="0.03" animacion-carga-mirada ir-a-pantalla="destino: pantalla-jugar"></a-box>
         <a-text data-label-texto="JUGAR" data-label-color="#ffffff" value="JUGAR" align="center" color="#ffffff" position="-1.56 1.55 -3.36" scale="0.74 0.74 0.74"></a-text>
@@ -3311,22 +3424,20 @@
         <a-box id="btn-temp-1000" class="boton-vr clickable" color="#14532d" material="opacity: 0.8; transparent: true" position="0 0.82 -3.4" width="1.48" height="0.46" depth="0.03" animacion-carga-mirada accion-ui="tipo: temp_sumar_1000"></a-box>
         <a-text data-label-texto="TEMP: +$1000" data-label-color="#ffffff" value="TEMP: +$1000" align="center" color="#ffffff" position="0 0.82 -3.36" scale="0.52 0.52 0.52"></a-text>
 
+        <!-- Vitrina de Trofeos: Izquierda Historia (3), Centro Infinito 30 (1), Derecha Mercado 100% (2) -->
         <a-entity id="vitrina-trofeos-menu" position="0 0.34 -3.35">
           <a-entity id="trofeo-1-vr" visible="false" position="-1.25 0 0">
-            <a-cylinder color="#b45309" radius="0.16" height="0.06" position="0 -0.12 0"></a-cylinder>
-            <a-box color="#fbbf24" width="0.38" height="0.14" depth="0.06" position="0 0.02 0"></a-box>
+            <a-plane id="img-trofeo-historia" width="0.54" height="0.54" position="0 0.08 0" material="transparent: true; shader: flat"></a-plane>
             <a-text value="HISTORIA VR" align="center" color="#fde047" position="0 -0.24 0" scale="0.38 0.38 0.38"></a-text>
           </a-entity>
 
           <a-entity id="trofeo-2-inf30" visible="false" position="0 0 0">
-            <a-cylinder color="#b45309" radius="0.16" height="0.06" position="0 -0.12 0"></a-cylinder>
-            <a-cylinder color="#fbbf24" radius-top="0.16" radius-bottom="0.07" height="0.22" position="0 0.02 0"></a-cylinder>
+            <a-plane id="img-trofeo-infinito" width="0.54" height="0.54" position="0 0.08 0" material="transparent: true; shader: flat"></a-plane>
             <a-text value="RONDA 30 INF" align="center" color="#fde047" position="0 -0.24 0" scale="0.38 0.38 0.38"></a-text>
           </a-entity>
 
           <a-entity id="trofeo-3-mercado" visible="false" position="1.25 0 0">
-            <a-cylinder color="#b45309" radius="0.16" height="0.06" position="0 -0.12 0"></a-cylinder>
-            <a-octahedron color="#fbbf24" radius="0.16" position="0 0.04 0"></a-octahedron>
+            <a-plane id="img-trofeo-mercado" width="0.54" height="0.54" position="0 0.08 0" material="transparent: true; shader: flat"></a-plane>
             <a-text value="MERCADO 100%" align="center" color="#fde047" position="0 -0.24 0" scale="0.38 0.38 0.38"></a-text>
           </a-entity>
         </a-entity>
@@ -3442,6 +3553,7 @@
       </a-entity>
 
       <a-entity id="pantalla-explicacion" visible="false">
+        <a-plane class="marco-info-ui" width="3.8" height="2.2" position="0 1.68 -3.48" material="transparent: true; shader: flat"></a-plane>
         <a-text id="texto-explicacion" value="" align="center" color="#ffffff" position="0 1.88 -3.4" scale="0.58 0.58 0.58"></a-text>
         <a-box class="boton-vr" color="#14532d" material="opacity: 0.88; transparent: true" position="0 0.88 -3.4" width="1.56" height="0.50" depth="0.03" animacion-carga-mirada accion-ui="tipo: iniciar_ronda"></a-box>
         <a-text data-label-texto="EMPEZAR" data-label-color="#ffffff" value="EMPEZAR" align="center" color="#ffffff" position="0 0.88 -3.36" scale="0.60 0.60 0.60"></a-text>
@@ -3452,26 +3564,49 @@
         <a-text id="hud-cuenta-numero" value="3" align="center" color="#fde047" position="0 1.48 -3.4" scale="2.2 2.2 2.2"></a-text>
       </a-entity>
 
+      <!-- Arena de los 5 Minijuegos Aleatorios -->
       <a-entity id="arena-minijuego" visible="false">
+        <!-- MJ 0: Vigilancia de Elio (todos Elio, empiezan lejos/oscuros y se acercan) -->
         <a-entity id="mj-0" visible="false">
-          <a-box class="obj-juego" color="#fb923c" width="0.52" height="0.52" depth="0.16" animacion-carga-mirada></a-box>
-          <a-box class="obj-juego" color="#f472b6" width="0.52" height="0.52" depth="0.16" animacion-carga-mirada></a-box>
-          <a-box class="obj-juego" color="#fde047" width="0.52" height="0.52" depth="0.16" animacion-carga-mirada></a-box>
+          <a-plane class="obj-juego elio-caminando-obj" width="0.95" height="0.95" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane class="obj-juego elio-caminando-obj" width="0.95" height="0.95" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane class="obj-juego elio-caminando-obj" width="0.95" height="0.95" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
         </a-entity>
+
+        <!-- MJ 1: La Mila Voladora -->
         <a-entity id="mj-1" visible="false">
-          <a-sphere class="obj-juego" color="#f472b6" radius="0.36" animacion-carga-mirada></a-sphere>
-          <a-box id="mila-escudo" class="obj-juego" color="#38bdf8" width="0.75" height="0.22" depth="0.08" position="0 0.9 -2.5"></a-box>
+          <a-plane id="mila-voladora-sprite" class="obj-juego" width="0.92" height="0.92" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane id="mila-escudo" class="obj-juego" width="0.95" height="0.95" position="0.22 0.9 -2.5" material="transparent: true; shader: flat; side: double"></a-plane>
+          <a-plane id="mila-meteorito-1" class="obj-juego" width="0.72" height="0.72" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane id="mila-meteorito-2" class="obj-juego" width="0.72" height="0.72" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane id="mila-powerup" class="obj-juego" width="0.62" height="0.62" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane id="mila-aro" class="obj-juego" width="1.15" height="1.15" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
         </a-entity>
+
+        <!-- MJ 2: El Jardin de Hanni (Globos, Bomba y 3 Distracciones) -->
         <a-entity id="mj-2" visible="false">
-          <a-octahedron class="obj-juego" color="#4ade80" radius="0.38" animacion-carga-mirada></a-octahedron>
-          <a-octahedron class="obj-juego" color="#fde047" radius="0.38" animacion-carga-mirada></a-octahedron>
+          <a-plane id="hanni-globo-1" class="obj-juego" width="0.75" height="0.88" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane id="hanni-globo-2" class="obj-juego" width="0.75" height="0.88" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane id="hanni-globo-3" class="obj-juego" width="0.75" height="0.88" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane id="hanni-globo-4" class="obj-juego" width="0.75" height="0.88" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane id="hanni-globo-5" class="obj-juego" width="0.75" height="0.88" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane id="hanni-bomba" class="obj-juego" width="0.78" height="0.78" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <!-- Distracciones volando alrededor -->
+          <a-plane id="hanni-dist-1" width="0.92" height="0.92" position="-1.8 1.9 -2.1" material="transparent: true; shader: flat; side: double"></a-plane>
+          <a-plane id="hanni-dist-2" width="0.92" height="0.92" position="1.8 1.7 -2.1" material="transparent: true; shader: flat; side: double"></a-plane>
+          <a-plane id="hanni-dist-3" width="0.92" height="0.92" position="0 2.3 -2.0" material="transparent: true; shader: flat; side: double"></a-plane>
         </a-entity>
+
+        <!-- MJ 3: No Thor -->
         <a-entity id="mj-3" visible="false">
-          <a-box class="obj-juego" color="#f97316" width="0.56" height="0.56" depth="0.16" animacion-carga-mirada></a-box>
+          <a-plane id="noth-mishka" class="obj-juego" width="0.92" height="0.92" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane id="noth-thor" class="obj-juego" width="0.95" height="0.95" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
+          <a-plane id="noth-pelota" class="obj-juego" width="0.54" height="0.54" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
         </a-entity>
+
+        <!-- MJ 4: La Orquesta de Doki -->
         <a-entity id="mj-4" visible="false">
-          <a-cylinder class="obj-juego" color="#c084fc" radius="0.34" height="0.52" animacion-carga-mirada></a-cylinder>
-          <a-cylinder class="obj-juego" color="#38bdf8" radius="0.34" height="0.52" animacion-carga-mirada></a-cylinder>
+          <a-plane id="doki-esfera-musical" class="obj-juego" width="0.78" height="0.78" material="transparent: true; shader: flat; side: double" animacion-carga-mirada></a-plane>
         </a-entity>
       </a-entity>
 
@@ -3479,36 +3614,16 @@
       <a-entity id="escena-historia" visible="false">
         <a-text id="hud-historia-toma" value="HISTORIA | TOMA 1 de 10" align="center" color="#fde047" position="0 2.75 -3.4" scale="0.72 0.72 0.72"></a-text>
 
-        <a-entity id="toma-historia-1" visible="false">
-          <a-box id="toma1-elio-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box>
-        </a-entity>
-        <a-entity id="toma-historia-2" visible="false">
-          <a-box id="toma2-caja-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box>
-        </a-entity>
-        <a-entity id="toma-historia-3" visible="false">
-          <a-box id="toma3-elio-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box>
-        </a-entity>
-        <a-entity id="toma-historia-4" visible="false">
-          <a-box id="toma4-sarten-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box>
-        </a-entity>
-        <a-entity id="toma-historia-5" visible="false">
-          <a-box id="toma5-elio-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box>
-        </a-entity>
-        <a-entity id="toma-historia-6" visible="false">
-          <a-box id="toma6-pizza-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.25" animacion-carga-mirada></a-box>
-        </a-entity>
-        <a-entity id="toma-historia-7" visible="false">
-          <a-box id="toma7-hanni-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box>
-        </a-entity>
-        <a-entity id="toma-historia-8" visible="false">
-          <a-box id="toma8-ballesta-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.2" animacion-carga-mirada></a-box>
-        </a-entity>
-        <a-entity id="toma-historia-9" visible="false">
-          <a-box id="toma9-llave-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box>
-        </a-entity>
-        <a-entity id="toma-historia-10" visible="false">
-          <a-box id="toma10-cubo-final" class="obj-toma-hist" width="0.92" height="0.92" depth="0.92" position="0 0.62 -3.2" animacion-carga-mirada></a-box>
-        </a-entity>
+        <a-entity id="toma-historia-1" visible="false"><a-box id="toma1-elio-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box></a-entity>
+        <a-entity id="toma-historia-2" visible="false"><a-box id="toma2-caja-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box></a-entity>
+        <a-entity id="toma-historia-3" visible="false"><a-box id="toma3-elio-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box></a-entity>
+        <a-entity id="toma-historia-4" visible="false"><a-box id="toma4-sarten-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box></a-entity>
+        <a-entity id="toma-historia-5" visible="false"><a-box id="toma5-elio-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box></a-entity>
+        <a-entity id="toma-historia-6" visible="false"><a-box id="toma6-pizza-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.25" animacion-carga-mirada></a-box></a-entity>
+        <a-entity id="toma-historia-7" visible="false"><a-box id="toma7-hanni-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box></a-entity>
+        <a-entity id="toma-historia-8" visible="false"><a-box id="toma8-ballesta-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.2" animacion-carga-mirada></a-box></a-entity>
+        <a-entity id="toma-historia-9" visible="false"><a-box id="toma9-llave-objetivo" class="obj-toma-hist" width="0.85" height="0.85" depth="0.85" position="0 0.62 -3.3" animacion-carga-mirada></a-box></a-entity>
+        <a-entity id="toma-historia-10" visible="false"><a-box id="toma10-cubo-final" class="obj-toma-hist" width="0.92" height="0.92" depth="0.92" position="0 0.62 -3.2" animacion-carga-mirada></a-box></a-entity>
       </a-entity>
 
       <!-- Arena 4 Minijuegos Exclusivos de Historia -->
@@ -3517,10 +3632,7 @@
           <a-text id="hud-caja-mila-estado" value="CAJA DE MILA - Ronda 1/4" align="center" color="#fde047" position="0 2.45 -3.3" scale="0.60 0.60 0.60"></a-text>
           <a-plane color="#0f172a" width="5.4" height="2.6" rotation="-90 0 0" position="0 0.30 -3.1" material="opacity: 0.65; transparent: true"></a-plane>
           <a-entity id="caja-mila-nuevo-contenedor"></a-entity>
-          <a-entity id="caja-elio-abajo" visible="false" position="0 0.18 -2.55">
-            <a-box color="#fb923c" width="0.48" height="0.28" depth="0.20"></a-box>
-            <a-text value="¡ELIO!" align="center" color="#ffffff" position="0 0.24 0.06" scale="0.40 0.40 0.40"></a-text>
-          </a-entity>
+          <a-plane id="caja-elio-abajo" visible="false" width="0.72" height="0.72" position="0 0.28 -2.55" material="transparent: true; shader: flat; side: double"></a-plane>
         </a-entity>
 
         <a-entity id="mj-hist-1" visible="false">
@@ -3529,28 +3641,22 @@
           <a-entity position="-1.52 1.15 -3.05" rotation="16 14 0">
             <a-box color="#64748b" width="1.28" height="0.16" depth="0.96" position="0 -0.05 0"></a-box>
             <a-box color="#0284c7" width="1.02" height="0.06" depth="0.72" position="0 0.02 0.02"></a-box>
-
             <a-cylinder color="#475569" radius="0.055" height="0.72" position="-0.10 0.38 -0.34"></a-cylinder>
             <a-box color="#475569" width="0.28" height="0.10" depth="0.10" position="0.02 0.72 -0.34"></a-box>
             <a-cylinder color="#475569" radius="0.055" height="0.22" position="0.14 0.62 -0.34"></a-cylinder>
-
             <a-cylinder id="morris-chorro-agua" visible="false" color="#38bdf8" radius="0.045" height="0.54" position="0.14 0.28 -0.30"></a-cylinder>
-
             <a-cylinder id="morris-llave-agua" class="obj-juego clickable" color="#64748b" radius="0.15" height="0.14" position="-0.32 0.10 -0.30" animacion-carga-mirada></a-cylinder>
             <a-cylinder color="#475569" radius="0.14" height="0.13" position="0.34 0.10 -0.30"></a-cylinder>
-
             <a-text id="morris-llave-alerta" value="Cerrada" align="center" color="#7dd3fc" position="-0.32 0.32 -0.25" scale="0.40 0.40 0.40"></a-text>
           </a-entity>
 
           <a-entity position="0.48 1.02 -3.05" rotation="16 -10 0">
             <a-box color="#475569" width="1.78" height="1.15" depth="1.28" position="0 -0.38 0"></a-box>
             <a-box color="#64748b" width="1.82" height="0.08" depth="1.32" position="0 0.20 0"></a-box>
-
             <a-cylinder color="#1e293b" radius="0.065" height="0.06" rotation="90 0 0" position="-0.56 0.04 0.65"></a-cylinder>
             <a-cylinder color="#1e293b" radius="0.065" height="0.06" rotation="90 0 0" position="-0.19 0.04 0.65"></a-cylinder>
             <a-cylinder color="#1e293b" radius="0.065" height="0.06" rotation="90 0 0" position="0.19 0.04 0.65"></a-cylinder>
             <a-cylinder color="#1e293b" radius="0.065" height="0.06" rotation="90 0 0" position="0.56 0.04 0.65"></a-cylinder>
-
             <a-box color="#334155" width="1.44" height="0.64" depth="0.05" position="0 -0.46 0.64"></a-box>
             <a-box color="#94a3b8" width="0.52" height="0.05" depth="0.07" position="0 -0.22 0.66"></a-box>
 
@@ -3560,21 +3666,18 @@
               <a-sphere id="morris-burbuja-0" visible="false" color="#fde047" radius="0.16" position="0 0.16 0"></a-sphere>
               <a-text id="morris-alerta-0" value="" align="center" color="#fde047" position="0 0.36 0" scale="0.40 0.40 0.40"></a-text>
             </a-entity>
-
             <a-entity position="0.46 0.34 -0.30">
               <a-cylinder id="morris-olla-1" class="obj-juego clickable" color="#475569" radius="0.25" height="0.20" animacion-carga-mirada></a-cylinder>
               <a-box color="#1e293b" width="0.34" height="0.04" depth="0.05" position="0.34 0.05 0"></a-box>
               <a-sphere id="morris-burbuja-1" visible="false" color="#fde047" radius="0.16" position="0 0.16 0"></a-sphere>
               <a-text id="morris-alerta-1" value="" align="center" color="#fde047" position="0 0.36 0" scale="0.40 0.40 0.40"></a-text>
             </a-entity>
-
             <a-entity position="-0.46 0.34 0.32">
               <a-cylinder id="morris-olla-2" class="obj-juego clickable" color="#475569" radius="0.25" height="0.20" animacion-carga-mirada></a-cylinder>
               <a-box color="#1e293b" width="0.34" height="0.04" depth="0.05" position="-0.34 0.05 0"></a-box>
               <a-sphere id="morris-burbuja-2" visible="false" color="#fde047" radius="0.16" position="0 0.16 0"></a-sphere>
               <a-text id="morris-alerta-2" value="" align="center" color="#fde047" position="0 0.36 0" scale="0.40 0.40 0.40"></a-text>
             </a-entity>
-
             <a-entity position="0.46 0.34 0.32">
               <a-cylinder id="morris-olla-3" class="obj-juego clickable" color="#475569" radius="0.25" height="0.20" animacion-carga-mirada></a-cylinder>
               <a-box color="#1e293b" width="0.34" height="0.04" depth="0.05" position="0.34 0.05 0"></a-box>
@@ -3594,23 +3697,8 @@
         <a-entity id="mj-hist-3" visible="false">
           <a-text id="hud-lolo-boss-estado" value="LOLO BOSS | Galletas: 0 / 30" align="center" color="#fde047" position="0 2.62 -3.3" scale="0.54 0.54 0.54"></a-text>
           <a-entity id="lolo-cuerpo-gigante" position="0 1.72 -4.1">
-            <a-plane
-              id="lolo-foto-panel"
-              width="2.15"
-              height="2.35"
-              color="#ffffff"
-              material="src: #img-lolo-boss; shader: flat; side: double">
-            </a-plane>
-            <a-box
-              id="lolo-boca-abierta"
-              visible="false"
-              color="#ef4444"
-              width="0.78"
-              height="0.54"
-              depth="0.08"
-              position="0 -0.22 0.06"
-              material="shader: flat">
-            </a-box>
+            <a-plane id="lolo-foto-panel" width="2.15" height="2.35" color="#ffffff" material="shader: flat; side: double; transparent: true"></a-plane>
+            <a-box id="lolo-boca-abierta" visible="false" color="#ef4444" width="0.78" height="0.54" depth="0.08" position="0 -0.22 0.06" material="opacity: 0.55; transparent: true; shader: flat"></a-box>
           </a-entity>
           <a-entity id="lolo-proyectiles-contenedor"></a-entity>
         </a-entity>
@@ -3618,6 +3706,7 @@
 
       <!-- Pantalla Fin, Ajustes y Mercado -->
       <a-entity id="pantalla-fin" visible="false">
+        <a-plane class="marco-info-ui" width="3.8" height="2.4" position="0 1.55 -3.48" material="transparent: true; shader: flat"></a-plane>
         <a-text id="titulo-fin" value="FIN" align="center" color="#fde047" position="0 2.25 -3.4" scale="1.15 1.15 1.15"></a-text>
         <a-text id="detalle-fin" value="" align="center" color="#ffffff" position="0 1.55 -3.4" scale="0.52 0.52 0.52"></a-text>
 
@@ -3655,28 +3744,28 @@
         <a-text id="txt-mercado-estado" value="" align="center" color="#93c5fd" position="0 2.15 -3.45" scale="0.42 0.42 0.42"></a-text>
 
         <a-box id="mercado-slot-0" class="boton-vr" color="#0f172a" material="opacity: 0.85; transparent: true" position="-1.55 1.38 -3.4" width="0.92" height="1.15" depth="0.03" animacion-carga-mirada>
-          <a-box id="mercado-img-box-0" color="#1e293b" width="0.62" height="0.42" depth="0.02" position="0 0.25 0.03"></a-box>
+          <a-box id="mercado-img-box-0" color="#1e293b" width="0.62" height="0.48" depth="0.02" position="0 0.25 0.03"></a-box>
           <a-text id="mercado-img-etiqueta-0" value="[IMG]" align="center" color="#94a3b8" position="0 0.25 0.05" scale="0.32 0.32 0.32"></a-text>
           <a-text id="mercado-titulo-0" value="" align="center" color="#ffffff" position="0 -0.08 0.04" scale="0.34 0.34 0.34"></a-text>
           <a-text id="mercado-sub-0" value="" align="center" color="#fde047" position="0 -0.34 0.04" scale="0.32 0.32 0.32"></a-text>
         </a-box>
 
         <a-box id="mercado-slot-1" class="boton-vr" color="#0f172a" material="opacity: 0.85; transparent: true" position="-0.52 1.38 -3.4" width="0.92" height="1.15" depth="0.03" animacion-carga-mirada>
-          <a-box id="mercado-img-box-1" color="#1e293b" width="0.62" height="0.42" depth="0.02" position="0 0.25 0.03"></a-box>
+          <a-box id="mercado-img-box-1" color="#1e293b" width="0.62" height="0.48" depth="0.02" position="0 0.25 0.03"></a-box>
           <a-text id="mercado-img-etiqueta-1" value="[IMG]" align="center" color="#94a3b8" position="0 0.25 0.05" scale="0.32 0.32 0.32"></a-text>
           <a-text id="mercado-titulo-1" value="" align="center" color="#ffffff" position="0 -0.08 0.04" scale="0.34 0.34 0.34"></a-text>
           <a-text id="mercado-sub-1" value="" align="center" color="#fde047" position="0 -0.34 0.04" scale="0.32 0.32 0.32"></a-text>
         </a-box>
 
         <a-box id="mercado-slot-2" class="boton-vr" color="#0f172a" material="opacity: 0.85; transparent: true" position="0.52 1.38 -3.4" width="0.92" height="1.15" depth="0.03" animacion-carga-mirada>
-          <a-box id="mercado-img-box-2" color="#1e293b" width="0.62" height="0.42" depth="0.02" position="0 0.25 0.03"></a-box>
+          <a-box id="mercado-img-box-2" color="#1e293b" width="0.62" height="0.48" depth="0.02" position="0 0.25 0.03"></a-box>
           <a-text id="mercado-img-etiqueta-2" value="[IMG]" align="center" color="#94a3b8" position="0 0.25 0.05" scale="0.32 0.32 0.32"></a-text>
           <a-text id="mercado-titulo-2" value="" align="center" color="#ffffff" position="0 -0.08 0.04" scale="0.34 0.34 0.34"></a-text>
           <a-text id="mercado-sub-2" value="" align="center" color="#fde047" position="0 -0.34 0.04" scale="0.32 0.32 0.32"></a-text>
         </a-box>
 
         <a-box id="mercado-slot-3" class="boton-vr" color="#0f172a" material="opacity: 0.85; transparent: true" position="1.55 1.38 -3.4" width="0.92" height="1.15" depth="0.03" animacion-carga-mirada>
-          <a-box id="mercado-img-box-3" color="#1e293b" width="0.62" height="0.42" depth="0.02" position="0 0.25 0.03"></a-box>
+          <a-box id="mercado-img-box-3" color="#1e293b" width="0.62" height="0.48" depth="0.02" position="0 0.25 0.03"></a-box>
           <a-text id="mercado-img-etiqueta-3" value="[IMG]" align="center" color="#94a3b8" position="0 0.25 0.05" scale="0.32 0.32 0.32"></a-text>
           <a-text id="mercado-titulo-3" value="" align="center" color="#ffffff" position="0 -0.08 0.04" scale="0.34 0.34 0.34"></a-text>
           <a-text id="mercado-sub-3" value="" align="center" color="#fde047" position="0 -0.34 0.04" scale="0.32 0.32 0.32"></a-text>
@@ -3692,52 +3781,58 @@
         <a-text data-label-texto="VOLVER" data-label-color="#ffffff" value="VOLVER" align="center" color="#ffffff" position="1.25 0.52 -3.36" scale="0.46 0.46 0.46"></a-text>
       </a-entity>
 
-      <!-- Cofre Trasero y Visores Flotantes -->
+      <!-- Cofre Trasero con imagen abierta/cerrada e imagenes de articulos -->
       <a-entity id="cofre-inventario-trasero" position="0 1.35 3.3" rotation="0 180 0">
-        <a-text id="cofre-estado-txt" value="COFRE CERRADO (Necesitas la Llave)" align="center" color="#fde047" position="0 0.92 0" scale="0.52 0.52 0.52"></a-text>
-        <a-box id="btn-cofre-abrir" class="boton-vr clickable" color="#78350f" width="1.15" height="0.44" depth="0.05" position="0 0.45 0" animacion-carga-mirada accion-ui="tipo: alternar_cofre"></a-box>
-        <a-text data-label-texto="COFRE" data-label-color="#ffffff" value="COFRE" align="center" color="#ffffff" position="0 0.45 0.04" scale="0.46 0.46 0.46"></a-text>
+        <a-text id="cofre-estado-txt" value="COFRE CERRADO (Necesitas la Llave)" align="center" color="#fde047" position="0 1.05 0" scale="0.52 0.52 0.52"></a-text>
+        <a-plane id="cofre-imagen-estado" width="0.95" height="0.72" position="0 0.48 -0.04" material="transparent: true; shader: flat"></a-plane>
+        <a-box id="btn-cofre-abrir" class="boton-vr clickable" color="#78350f" material="opacity: 0.15; transparent: true" width="1.05" height="0.72" depth="0.05" position="0 0.48 0" animacion-carga-mirada accion-ui="tipo: alternar_cofre"></a-box>
 
         <a-text id="cofre-vacio-txt" visible="false" value="" align="center" color="#cbd5e1" position="0 -0.05 0" scale="0.44 0.44 0.44"></a-text>
-        <a-text id="cofre-seleccion-txt" value="" align="center" color="#86efac" position="0 -0.78 0" scale="0.42 0.42 0.42"></a-text>
+        <a-text id="cofre-seleccion-txt" value="" align="center" color="#86efac" position="0 -0.92 0" scale="0.42 0.42 0.42"></a-text>
 
-        <a-box id="cofre-item-0" visible="false" color="#1e293b" width="1.25" height="0.28" depth="0.03" position="-0.72 -0.05 0" animacion-carga-mirada>
-          <a-text id="cofre-item-txt-0" visible="false" value="" position="0 0 0.03"></a-text>
+        <a-box id="cofre-item-0" visible="false" color="#1e293b" width="1.38" height="0.34" depth="0.03" position="-0.76 -0.08 0" animacion-carga-mirada>
+          <a-box id="cofre-img-box-0" visible="false" width="0.24" height="0.24" depth="0.02" position="-0.50 0 0.03"></a-box>
+          <a-text id="cofre-item-txt-0" visible="false" value="" position="0.12 0 0.03"></a-text>
         </a-box>
-        <a-box id="cofre-item-1" visible="false" color="#1e293b" width="1.25" height="0.28" depth="0.03" position="0.72 -0.05 0" animacion-carga-mirada>
-          <a-text id="cofre-item-txt-1" visible="false" value="" position="0 0 0.03"></a-text>
+        <a-box id="cofre-item-1" visible="false" color="#1e293b" width="1.38" height="0.34" depth="0.03" position="0.76 -0.08 0" animacion-carga-mirada>
+          <a-box id="cofre-img-box-1" visible="false" width="0.24" height="0.24" depth="0.02" position="-0.50 0 0.03"></a-box>
+          <a-text id="cofre-item-txt-1" visible="false" value="" position="0.12 0 0.03"></a-text>
         </a-box>
-        <a-box id="cofre-item-2" visible="false" color="#1e293b" width="1.25" height="0.28" depth="0.03" position="-0.72 -0.42 0" animacion-carga-mirada>
-          <a-text id="cofre-item-txt-2" visible="false" value="" position="0 0 0.03"></a-text>
+        <a-box id="cofre-item-2" visible="false" color="#1e293b" width="1.38" height="0.34" depth="0.03" position="-0.76 -0.48 0" animacion-carga-mirada>
+          <a-box id="cofre-img-box-2" visible="false" width="0.24" height="0.24" depth="0.02" position="-0.50 0 0.03"></a-box>
+          <a-text id="cofre-item-txt-2" visible="false" value="" position="0.12 0 0.03"></a-text>
         </a-box>
-        <a-box id="cofre-item-3" visible="false" color="#1e293b" width="1.25" height="0.28" depth="0.03" position="0.72 -0.42 0" animacion-carga-mirada>
-          <a-text id="cofre-item-txt-3" visible="false" value="" position="0 0 0.03"></a-text>
+        <a-box id="cofre-item-3" visible="false" color="#1e293b" width="1.38" height="0.34" depth="0.03" position="0.76 -0.48 0" animacion-carga-mirada>
+          <a-box id="cofre-img-box-3" visible="false" width="0.24" height="0.24" depth="0.02" position="-0.50 0 0.03"></a-box>
+          <a-text id="cofre-item-txt-3" visible="false" value="" position="0.12 0 0.03"></a-text>
         </a-box>
 
-        <a-box id="btn-cofre-pag" visible="false" color="#0f172a" width="1.15" height="0.26" depth="0.03" position="0 -1.08 0" animacion-carga-mirada accion-ui="tipo: cofre_pag_sig"></a-box>
-        <a-text id="cofre-pag-txt" visible="false" value="" align="center" color="#93c5fd" position="0 -1.08 0.03" scale="0.36 0.36 0.36"></a-text>
+        <a-box id="btn-cofre-pag" visible="false" color="#0f172a" width="1.15" height="0.26" depth="0.03" position="0 -1.16 0" animacion-carga-mirada accion-ui="tipo: cofre_pag_sig"></a-box>
+        <a-text id="cofre-pag-txt" visible="false" value="" align="center" color="#93c5fd" position="0 -1.16 0.03" scale="0.36 0.36 0.36"></a-text>
       </a-entity>
 
       <a-entity id="visor-carta-flotante" visible="false" position="2.4 1.65 -2.2">
-        <a-box color="#fef3c7" width="1.45" height="1.05" depth="0.03"></a-box>
-        <a-text id="texto-carta-abierta" value="" align="center" color="#1e293b" position="0 0.08 0.03" scale="0.38 0.38 0.38"></a-text>
-        <a-box id="btn-cerrar-carta" color="#7f1d1d" width="0.65" height="0.24" depth="0.03" position="0 -0.36 0.03" animacion-carga-mirada accion-ui="tipo: cerrar_carta"></a-box>
-        <a-text value="CERRAR" align="center" color="#ffffff" position="0 -0.36 0.05" scale="0.32 0.32 0.32"></a-text>
+        <a-plane id="img-carta-abierta" width="1.45" height="1.05" material="transparent: true; shader: flat"></a-plane>
+        <a-text id="texto-carta-abierta" value="" align="center" color="#1e293b" position="0 0.08 0.03" scale="0.36 0.36 0.36"></a-text>
+        <a-box id="btn-cerrar-carta" color="#7f1d1d" width="0.65" height="0.24" depth="0.03" position="0 -0.42 0.03" animacion-carga-mirada accion-ui="tipo: cerrar_carta"></a-box>
+        <a-text value="CERRAR" align="center" color="#ffffff" position="0 -0.42 0.05" scale="0.32 0.32 0.32"></a-text>
       </a-entity>
 
       <a-entity id="visor-reloj-2311" visible="false" position="2.4 1.65 -2.2">
-        <a-cylinder color="#0f172a" radius="0.48" height="0.04" rotation="90 0 0"></a-cylinder>
-        <a-text value="23:11" align="center" color="#38bdf8" position="0 0 0.04" scale="0.85 0.85 0.85"></a-text>
-        <a-box id="btn-cerrar-reloj" color="#7f1d1d" width="0.65" height="0.24" depth="0.03" position="0 -0.65 0.03" animacion-carga-mirada accion-ui="tipo: cerrar_reloj"></a-box>
-        <a-text value="CERRAR" align="center" color="#ffffff" position="0 -0.65 0.05" scale="0.32 0.32 0.32"></a-text>
+        <a-plane id="img-reloj-1111" width="1.05" height="1.05" material="transparent: true; shader: flat"></a-plane>
+        <a-text value="11:11" align="center" color="#38bdf8" position="0 -0.02 0.04" scale="0.62 0.62 0.62"></a-text>
+        <a-box id="btn-cerrar-reloj" color="#7f1d1d" width="0.65" height="0.24" depth="0.03" position="0 -0.68 0.03" animacion-carga-mirada accion-ui="tipo: cerrar_reloj"></a-box>
+        <a-text value="CERRAR" align="center" color="#ffffff" position="0 -0.68 0.05" scale="0.32 0.32 0.32"></a-text>
       </a-entity>
 
+      <!-- Nintendo 2DS Azul — Face Raiders 360 simplificado + logotipo abajo -->
       <a-entity id="visor-2ds-azul" visible="false" position="-2.4 1.65 -2.2">
-        <a-box color="#0284c7" width="1.35" height="0.88" depth="0.04"></a-box>
-        <a-text id="txt-2ds-puntos" value="2DS Azul | Estrellas: 0 (+$5 c/u)" align="center" color="#ffffff" position="0 0.26 0.04" scale="0.36 0.36 0.36"></a-text>
-        <a-octahedron id="btn-2ds-estrella" color="#fde047" radius="0.18" position="0 -0.06 0.08" animacion-carga-mirada accion-ui="tipo: estrella_2ds"></a-octahedron>
-        <a-box id="btn-apagar-2ds" color="#7f1d1d" width="0.65" height="0.22" depth="0.03" position="0 -0.32 0.04" animacion-carga-mirada accion-ui="tipo: apagar_2ds"></a-box>
-        <a-text value="APAGAR" align="center" color="#ffffff" position="0 -0.32 0.06" scale="0.32 0.32 0.32"></a-text>
+        <a-plane id="img-2ds-marco" width="1.55" height="1.18" material="transparent: true; shader: flat"></a-plane>
+        <a-text id="txt-2ds-puntos" value="Face Raiders 360 | Puntos: 0 (+$5 c/u)" align="center" color="#fde047" position="0 0.66 0.04" scale="0.34 0.34 0.34"></a-text>
+        <a-plane id="btn-2ds-animal" width="0.46" height="0.46" position="0 0.22 0.08" material="transparent: true; shader: flat" animacion-carga-mirada accion-ui="tipo: estrella_2ds"></a-plane>
+        <a-plane id="img-2ds-logo-abajo" width="0.72" height="0.24" position="0 -0.22 0.06" material="transparent: true; shader: flat"></a-plane>
+        <a-box id="btn-apagar-2ds" color="#7f1d1d" width="0.65" height="0.22" depth="0.03" position="0 -0.58 0.04" animacion-carga-mirada accion-ui="tipo: apagar_2ds"></a-box>
+        <a-text value="APAGAR" align="center" color="#ffffff" position="0 -0.58 0.06" scale="0.32 0.32 0.32"></a-text>
       </a-entity>
 
       <a-entity id="confeti-menu-principal"></a-entity>
@@ -3781,9 +3876,7 @@
 
           this.onClickAnim = () => {
             intentarReproducirAudioEnInteraccion();
-            if (this.el.classList.contains('boton-vr')) {
-              reproducirSonidoBotonTV();
-            }
+            if (this.el.classList.contains('boton-vr')) reproducirSonidoBotonTV();
             this.el.removeAttribute('animation__click');
             this.el.setAttribute('animation__click', {
               property: 'scale',
@@ -3877,14 +3970,6 @@
               EstadoJuego.datos.modoLentesVR = !EstadoJuego.datos.modoLentesVR;
               EstadoJuego.guardar();
               MotorPartida.refrescarUIAjustes();
-              if (aviso) {
-                aviso.setAttribute(
-                  'value',
-                  EstadoJuego.datos.modoLentesVR
-                    ? 'Modo Lentes VR caseros activado'
-                    : 'Modo Lentes VR desactivado'
-                );
-              }
             } else if (t === 'ajustar_fondo') {
               EstadoJuego.datos.equipado.fondos = 'defecto';
               EstadoJuego.datos.colorFondoVR = '';
@@ -3930,186 +4015,286 @@
             } else if (t === 'alternar_pausa') {
               MotorPartida.alternarPausa();
             } else if (t === 'salir_al_menu') {
-              if (MotorHistoria.enModoHistoria || MotorHistoria.esPracticaMinijuego) {
+              if (MotorPartida.modo === 'historia_campana' || MotorPartida.modo === 'historia_practica') {
                 MotorHistoria.pausarYSalirConCheckpoint();
               } else {
                 MotorPartida.salirAlMenu();
               }
             } else if (t === 'mercado_pag_sig') {
-              const totalPags = Math.max(1, Math.ceil(MotorPartida.obtenerArticulosDiarios().length / 4));
-              MotorPartida.indiceMercadoPagina = (MotorPartida.indiceMercadoPagina + 1) % totalPags;
+              MotorPartida.indiceMercadoPagina++;
               MotorPartida.refrescarUIMercado();
             } else if (t === 'mercado_rotar_dia') {
               MotorPartida.rotarArticulosDiariosPrueba();
             } else if (t === 'alternar_cofre') {
               if (!EstadoJuego.datos.tieneLlave) {
-                if (aviso) aviso.setAttribute('value', 'Compra la Llave del Cofre en el Mercado');
+                if (aviso) aviso.setAttribute('value', 'Necesitas comprar la Llave del Cofre en el Mercado');
                 return;
               }
               EstadoJuego.datos.cofreAbierto = !EstadoJuego.datos.cofreAbierto;
               EstadoJuego.guardar();
+              MotorPartida.refrescarCofreInventario();
             } else if (t === 'cofre_pag_sig') {
-              const totalPags = Math.max(1, Math.ceil(MotorPartida.obtenerObjetosCofre().length / 4));
-              MotorPartida.indiceCofrePagina = (MotorPartida.indiceCofrePagina + 1) % totalPags;
+              MotorPartida.indiceCofrePagina++;
               MotorPartida.refrescarCofreInventario();
             } else if (t === 'cerrar_carta') {
-              const el = document.querySelector('#visor-carta-flotante');
-              if (el) el.setAttribute('visible', 'false');
+              const p = document.querySelector('#visor-carta-flotante');
+              if (p) p.setAttribute('visible', 'false');
             } else if (t === 'cerrar_reloj') {
-              const el = document.querySelector('#visor-reloj-2311');
-              if (el) el.setAttribute('visible', 'false');
+              const p = document.querySelector('#visor-reloj-2311');
+              if (p) p.setAttribute('visible', 'false');
             } else if (t === 'estrella_2ds') {
-              if (!MotorPartida.juego2DsActivo) return;
               MotorPartida.puntos2Ds++;
               EstadoJuego.datos.dinero += 5;
               EstadoJuego.guardar();
+              const animales = [TEXTURAS.elioCaminando, TEXTURAS.milaVoladora, TEXTURAS.mishkaJugando, TEXTURAS.thorJugando, TEXTURAS.loloReposo];
+              const target = document.querySelector('#btn-2ds-animal');
+              if (target) {
+                target.setAttribute('src', animales[MotorPartida.puntos2Ds % animales.length]);
+                const nx = (Math.random() - 0.5) * 0.72;
+                const ny = 0.08 + Math.random() * 0.28;
+                target.setAttribute('position', `${nx.toFixed(2)} ${ny.toFixed(2)} 0.08`);
+              }
               const txt = document.querySelector('#txt-2ds-puntos');
-              if (txt) txt.setAttribute('value', `2DS Azul | Estrellas: ${MotorPartida.puntos2Ds} (+$5 c/u)`);
+              if (txt) txt.setAttribute('value', `Face Raiders 360 | Puntos: ${MotorPartida.puntos2Ds} (+$5 c/u)`);
             } else if (t === 'apagar_2ds') {
               MotorPartida.juego2DsActivo = false;
-              const el = document.querySelector('#visor-2ds-azul');
-              if (el) el.setAttribute('visible', 'false');
+              const p = document.querySelector('#visor-2ds-azul');
+              if (p) p.setAttribute('visible', 'false');
             }
           };
-
           this.el.addEventListener('fuse', ejecutar);
           this.el.addEventListener('click', ejecutar);
         }
       });
 
-      AFRAME.registerComponent('bucle-minijuegos-vr', {
+      AFRAME.registerComponent('motor-historia-loop', {
         tick(time, delta) {
           if (typeof MotorMinijuegosHistoria !== 'undefined') {
             MotorMinijuegosHistoria.tick(time, delta);
           }
-          if (MotorPartida.activa && !MotorPartida.pausado && MotorPartida.pantallaActual === 'arena-minijuego') {
-            const sub = document.querySelector('#mj-' + MotorPartida.juegoActual);
-            if (sub) {
-              sub.querySelectorAll('.obj-juego').forEach((el) => {
-                if (el.id !== 'mila-escudo' && el.object3D) {
-                  el.object3D.rotation.y += 0.025;
-                }
-              });
-            }
+
+          // Animacion de Vigilancia de Elio: empiezan lejos y oscuros, se acercan y brillan
+          if (MotorPartida.activa && !MotorPartida.pausado && MotorPartida.juegoActual === 0 && MotorPartida.pantallaActual === 'arena-minijuego') {
+            const dt = Math.min(0.08, (delta || 16) / 1000);
+            document.querySelectorAll('.elio-caminando-obj').forEach((el) => {
+              let prog = parseFloat(el.dataset.progreso || '0');
+              prog += dt * (0.09 + MotorPartida.dificultadIdx * 0.03);
+              el.dataset.progreso = String(prog);
+
+              const brillo = Math.min(1, 0.22 + prog * 0.9);
+              const escala = 0.45 + prog * 1.15;
+              const r = Math.round(brillo * 255);
+              el.setAttribute('color', `rgb(${r},${r},${r})`);
+              el.setAttribute('scale', `${escala.toFixed(2)} ${escala.toFixed(2)} ${escala.toFixed(2)}`);
+
+              if (prog >= 1.15) {
+                el.dataset.progreso = '0';
+                dispararJumpscareElio();
+                MotorPartida.fallarRonda('¡Elio te salto encima!');
+              }
+            });
+          }
+
+          // Distracciones volando en El Jardin de Hanni
+          if (MotorPartida.activa && !MotorPartida.pausado && MotorPartida.juegoActual === 2 && MotorPartida.pantallaActual === 'arena-minijuego') {
+            const t = time * 0.0012;
+            const d1 = document.querySelector('#hanni-dist-1');
+            const d2 = document.querySelector('#hanni-dist-2');
+            const d3 = document.querySelector('#hanni-dist-3');
+            if (d1) d1.setAttribute('position', `${(Math.sin(t * 1.7) * 1.9).toFixed(2)} ${(1.7 + Math.cos(t * 1.1) * 0.5).toFixed(2)} -2.0`);
+            if (d2) d2.setAttribute('position', `${(Math.cos(t * 1.4) * 1.9).toFixed(2)} ${(1.6 + Math.sin(t * 1.9) * 0.5).toFixed(2)} -2.1`);
+            if (d3) d3.setAttribute('position', `${(Math.sin(t * 2.2) * 1.4).toFixed(2)} ${(2.1 + Math.cos(t * 1.6) * 0.4).toFixed(2)} -1.9`);
           }
         }
       });
 
-      document.addEventListener('DOMContentLoaded', () => {
-        const escena = document.querySelector('a-scene');
-        if (escena) {
-          escena.setAttribute('bucle-minijuegos-vr', '');
-          escena.addEventListener('loaded', () => {
-            EstadoJuego.aplicarModoLentesVR();
-          });
-        }
+      function asignarTexturasIniciales() {
+        const setSrc = (sel, src) => {
+          const el = document.querySelector(sel);
+          if (el) el.setAttribute('src', src);
+        };
 
-        const desbloquearAlPrimerToque = () => {
+        setSrc('#video-escenario-menu', VIDEO_FONDO_MENU_URL);
+        setSrc('#video-escenario-mercado', VIDEO_FONDO_MERCADO_URL);
+        setSrc('#img-carga-logo', TEXTURAS.logotipo);
+        setSrc('#logo-menu-principal', TEXTURAS.logotipo);
+        setSrc('#img-2ds-logo-abajo', TEXTURAS.logotipo);
+        setSrc('#img-jumpscare-elio', TEXTURAS.elioJumpscare);
+
+        setSrc('#aud-perder', AUDIOS.perder);
+        setSrc('#aud-ganar', AUDIOS.ganar);
+        setSrc('#aud-mj-0', AUDIOS.mj0);
+        setSrc('#aud-mj-1', AUDIOS.mj1);
+        setSrc('#aud-mj-2', AUDIOS.mj2);
+        setSrc('#aud-mj-3', AUDIOS.mj3);
+
+        setSrc('#btn-pausa-global', TEXTURAS.btnPausa);
+        document.querySelectorAll('.marco-info-ui').forEach((el) => el.setAttribute('src', TEXTURAS.marcoInfo));
+
+        setSrc('#img-trofeo-historia', TEXTURAS.trofeoHistoria);
+        setSrc('#img-trofeo-infinito', TEXTURAS.trofeoInfinito);
+        setSrc('#img-trofeo-mercado', TEXTURAS.trofeoMercado);
+
+        setSrc('#cur-img-estrella', TEXTURAS.cursorEstrella);
+        setSrc('#cur-img-disco', TEXTURAS.cursorDisco);
+        setSrc('#cur-img-gerbera', TEXTURAS.cursorGerbera);
+        setSrc('#hud-ballesta-lolo', TEXTURAS.ballestaCargada);
+        setSrc('#img-reloj-1111', TEXTURAS.reloj1111);
+        setSrc('#img-2ds-marco', TEXTURAS.nintendo2ds);
+        setSrc('#btn-2ds-animal', TEXTURAS.elioCaminando);
+
+        // Minijuegos aleatorios
+        document.querySelectorAll('.elio-caminando-obj').forEach((el) => el.setAttribute('src', TEXTURAS.elioCaminando));
+        setSrc('#caja-elio-abajo', TEXTURAS.elioEnCaja);
+        setSrc('#mila-voladora-sprite', TEXTURAS.milaVoladora);
+        setSrc('#mila-escudo', TEXTURAS.escudo);
+        setSrc('#mila-meteorito-1', TEXTURAS.meteorito1);
+        setSrc('#mila-meteorito-2', TEXTURAS.meteorito2);
+        setSrc('#mila-powerup', TEXTURAS.powerUp);
+        setSrc('#mila-aro', TEXTURAS.aro);
+
+        setSrc('#hanni-globo-1', TEXTURAS.globoGato);
+        setSrc('#hanni-globo-2', TEXTURAS.globoAnimal);
+        setSrc('#hanni-globo-3', TEXTURAS.globoKirby);
+        setSrc('#hanni-globo-4', TEXTURAS.globoCheto);
+        setSrc('#hanni-globo-5', TEXTURAS.globoRoblox);
+        setSrc('#hanni-bomba', TEXTURAS.bomba);
+        setSrc('#hanni-dist-1', TEXTURAS.hanniDistraccion1);
+        setSrc('#hanni-dist-2', TEXTURAS.hanniDistraccion2);
+        setSrc('#hanni-dist-3', TEXTURAS.hanniDistraccion3);
+
+        setSrc('#noth-mishka', TEXTURAS.mishkaJugando);
+        setSrc('#noth-thor', TEXTURAS.thorJugando);
+        setSrc('#noth-pelota', TEXTURAS.pelotaDistrayente);
+        setSrc('#doki-esfera-musical', TEXTURAS.esferaMusical);
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        asignarTexturasIniciales();
+        EstadoJuego.cargar();
+        inicializarCubosTomasConImagen();
+
+        const escena = document.querySelector('a-scene');
+        if (escena) escena.setAttribute('motor-historia-loop', '');
+
+        const arrancarAudioPrimeraVez = () => {
           intentarReproducirAudioEnInteraccion();
         };
-        document.addEventListener('pointerdown', desbloquearAlPrimerToque, { once: true });
-        document.addEventListener('touchstart', desbloquearAlPrimerToque, { once: true });
-
-        inicializarCubosTomasConImagen();
-        EstadoJuego.cargar();
-        cambiarPantalla('menu-principal');
+        document.body.addEventListener('click', arrancarAudioPrimeraVez, { once: true });
+        document.body.addEventListener('touchstart', arrancarAudioPrimeraVez, { once: true });
 
         for (let i = 0; i < 4; i++) {
           const card = document.querySelector(`#mercado-slot-${i}`);
-          if (card) {
-            const comprar = () => {
-              if (!esVisibleEnJerarquia(card) || !card.classList.contains('clickable')) return;
-              resetearAroCarga();
-              if (card.dataset.itemId) {
-                MotorPartida.interactuarArticuloMercado(card.dataset.itemId);
-              }
-            };
-            card.addEventListener('fuse', comprar);
-            card.addEventListener('click', comprar);
-          }
+          if (!card) continue;
+          const onCompra = () => {
+            if (!esVisibleEnJerarquia(card) || !card.classList.contains('clickable')) return;
+            intentarReproducirAudioEnInteraccion();
+            resetearAroCarga();
+            if (card.dataset.itemId) MotorPartida.interactuarArticuloMercado(card.dataset.itemId);
+          };
+          card.addEventListener('fuse', onCompra);
+          card.addEventListener('click', onCompra);
+        }
 
-          const cofreSlot = document.querySelector(`#cofre-item-${i}`);
-          if (cofreSlot) {
-            const usarCofre = () => {
-              if (!esVisibleEnJerarquia(cofreSlot) || !cofreSlot.classList.contains('clickable')) return;
-              resetearAroCarga();
-              if (cofreSlot.dataset.cofreId) {
-                MotorPartida.usarObjetoDelCofre(cofreSlot.dataset.cofreId);
-              }
-            };
-            cofreSlot.addEventListener('fuse', usarCofre);
-            cofreSlot.addEventListener('click', usarCofre);
-          }
+        for (let i = 0; i < 4; i++) {
+          const slot = document.querySelector(`#cofre-item-${i}`);
+          if (!slot) continue;
+          const onUsarCofre = () => {
+            if (!esVisibleEnJerarquia(slot) || !slot.classList.contains('clickable')) return;
+            intentarReproducirAudioEnInteraccion();
+            resetearAroCarga();
+            if (slot.dataset.cofreId) MotorPartida.usarObjetoDelCofre(slot.dataset.cofreId);
+          };
+          slot.addEventListener('fuse', onUsarCofre);
+          slot.addEventListener('click', onUsarCofre);
+        }
 
+        for (let i = 0; i < 4; i++) {
           const ollaEl = document.querySelector(`#morris-olla-${i}`);
-          if (ollaEl) {
-            ollaEl.addEventListener('fuse', () => {
-              resetearAroCarga();
-              MotorMinijuegosHistoria.apagarOllaMorris(i);
-            });
-            ollaEl.addEventListener('click', () => {
-              resetearAroCarga();
-              MotorMinijuegosHistoria.apagarOllaMorris(i);
-            });
-          }
+          if (!ollaEl) continue;
+          const onApagarOlla = () => {
+            if (!esVisibleEnJerarquia(ollaEl) || !ollaEl.classList.contains('clickable')) return;
+            intentarReproducirAudioEnInteraccion();
+            resetearAroCarga();
+            MotorMinijuegosHistoria.apagarOllaMorris(i);
+          };
+          ollaEl.addEventListener('click', onApagarOlla);
+          ollaEl.addEventListener('fuse', onApagarOlla);
         }
 
-        const llaveMorrisEl = document.querySelector('#morris-llave-agua');
-        if (llaveMorrisEl) {
-          llaveMorrisEl.addEventListener('fuse', () => {
+        const llaveEl = document.querySelector('#morris-llave-agua');
+        if (llaveEl) {
+          const onCerrarLlave = () => {
+            if (!esVisibleEnJerarquia(llaveEl) || !llaveEl.classList.contains('clickable')) return;
+            intentarReproducirAudioEnInteraccion();
             resetearAroCarga();
             MotorMinijuegosHistoria.cerrarLlaveMorris();
-          });
-          llaveMorrisEl.addEventListener('click', () => {
-            resetearAroCarga();
-            MotorMinijuegosHistoria.cerrarLlaveMorris();
-          });
+          };
+          llaveEl.addEventListener('click', onCerrarLlave);
+          llaveEl.addEventListener('fuse', onCerrarLlave);
         }
 
-        const tomasObjetivos = [
-          { sel: '#toma1-elio-objetivo', msg: '¡Toma 1 completada!', pts: 15, cash: 15 },
-          { sel: '#toma2-caja-objetivo', msg: '¡Toma 2 completada!', pts: 15, cash: 15 },
-          { sel: '#toma3-elio-objetivo', msg: '¡Toma 3 completada!', pts: 15, cash: 15 },
-          { sel: '#toma4-sarten-objetivo', msg: '¡Toma 4 completada!', pts: 20, cash: 20 },
-          { sel: '#toma5-elio-objetivo', msg: '¡Toma 5 completada!', pts: 20, cash: 20 },
-          { sel: '#toma6-pizza-objetivo', msg: '¡Toma 6 completada!', pts: 25, cash: 25 },
-          { sel: '#toma7-hanni-objetivo', msg: '¡Toma 7 completada!', pts: 25, cash: 25 },
-          { sel: '#toma8-ballesta-objetivo', msg: '¡Toma 8 completada!', pts: 30, cash: 30 },
-          { sel: '#toma9-llave-objetivo', msg: '¡Toma 9 completada!', pts: 30, cash: 30 },
-          { sel: '#toma10-cubo-final', msg: '¡Toma 10 completada!', pts: 35, cash: 35 }
+        const mapaTomas = [
+          { id: 'toma1-elio-objetivo', msg: '¡Seguiste a Elio!', pts: 15, din: 15 },
+          { id: 'toma2-caja-objetivo', msg: '¡Descubriste la caja de Mila!', pts: 20, din: 20 },
+          { id: 'toma3-elio-objetivo', msg: '¡Encontraste a Elio!', pts: 15, din: 15 },
+          { id: 'toma4-sarten-objetivo', msg: '¡Sarten lista!', pts: 15, din: 15 },
+          { id: 'toma5-elio-objetivo', msg: '¡Te libraste del susto!', pts: 20, din: 20 },
+          { id: 'toma6-pizza-objetivo', msg: '¡Pizza espacial asegurada!', pts: 20, din: 20 },
+          { id: 'toma7-hanni-objetivo', msg: '¡Hanni te ayudo!', pts: 20, din: 20 },
+          { id: 'toma8-ballesta-objetivo', msg: '¡Obtuviste la Ballesta!', pts: 25, din: 25 },
+          { id: 'toma9-llave-objetivo', msg: '¡Llave asegurada!', pts: 25, din: 25 },
+          { id: 'toma10-cubo-final', msg: '¡Gracias por jugar HANNI-DREAMS VR!', pts: 100, din: 100 }
         ];
 
-        tomasObjetivos.forEach((cfg) => {
-          const el = document.querySelector(cfg.sel);
+        mapaTomas.forEach((cfg) => {
+          const el = document.querySelector(`#${cfg.id}`);
           if (!el) return;
-          const avanzarToma = () => {
-            if (MotorPartida.pantallaActual !== 'escena-historia') return;
-            if (!el.classList.contains('clickable') || !ControladorTomasHistoria.puedePresionarse) return;
+          const fn = () => {
+            if (!esVisibleEnJerarquia(el) || !el.classList.contains('clickable')) return;
+            intentarReproducirAudioEnInteraccion();
             resetearAroCarga();
-            ControladorTomasHistoria.completarObjetivoToma(cfg.msg, cfg.pts, cfg.cash);
+            ControladorTomasHistoria.completarObjetivoToma(cfg.msg, cfg.pts, cfg.din);
           };
-          el.addEventListener('fuse', avanzarToma);
-          el.addEventListener('click', avanzarToma);
+          el.addEventListener('click', fn);
+          el.addEventListener('fuse', fn);
         });
 
-        for (let mjIdx = 0; mjIdx < 5; mjIdx++) {
-          const sub = document.querySelector('#mj-' + mjIdx);
-          if (!sub) continue;
-          sub.querySelectorAll('.obj-juego').forEach((el) => {
-            if (el.id === 'mila-escudo') return;
-            const golpearObj = () => {
-              if (!MotorPartida.activa || MotorPartida.pausado) return;
-              if (!el.classList.contains('clickable')) return;
-              resetearAroCarga();
-              if (mjIdx === 0) MotorPartida.elioAtrapados++;
-              MotorPartida.sumarPuntos(10, 6);
-              const p = pos360(2.4, 4.4, 0.85, 2.25);
-              el.setAttribute('position', `${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.z.toFixed(2)}`);
-            };
-            el.addEventListener('fuse', golpearObj);
-            el.addEventListener('click', golpearObj);
-          });
-        }
+        document.querySelectorAll('#arena-minijuego .obj-juego').forEach((el) => {
+          const activarObj = () => {
+            if (!MotorPartida.activa || MotorPartida.pausado) return;
+            if (!esVisibleEnJerarquia(el) || !el.classList.contains('clickable')) return;
+            intentarReproducirAudioEnInteraccion();
+            resetearAroCarga();
+
+            if (el.id === 'hanni-bomba') {
+              MotorPartida.fallarRonda('¡Tocaste la bomba en el Jardin de Hanni!');
+              return;
+            }
+            if (el.id === 'noth-pelota') {
+              const m = document.querySelector('#noth-mishka');
+              const th = document.querySelector('#noth-thor');
+              if (m) m.setAttribute('src', TEXTURAS.mishkaDistraida);
+              if (th) th.setAttribute('src', TEXTURAS.thorDistraido);
+              setTimeout(() => {
+                if (m) m.setAttribute('src', TEXTURAS.mishkaJugando);
+                if (th) th.setAttribute('src', TEXTURAS.thorJugando);
+              }, 1600);
+            }
+            if (el.classList.contains('elio-caminando-obj')) {
+              MotorPartida.elioAtrapados++;
+              el.dataset.progreso = '0';
+            }
+
+            MotorPartida.sumarPuntos(15, 8);
+            const p = pos360(2.8, 5.2, 0.85, 2.25);
+            el.setAttribute('position', `${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.z.toFixed(2)}`);
+          };
+          el.addEventListener('fuse', activarObj);
+          el.addEventListener('click', activarObj);
+        });
+
+        cambiarPantalla('menu-principal');
       });
     </script>
   </body>
